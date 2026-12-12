@@ -7,6 +7,14 @@ export const db = new Database(dbPath);
 
 console.log("DB Path:", dbPath);
 
+const addColumn = (table, definition) => {
+  try {
+    db.prepare(`ALTER TABLE ${table} ADD COLUMN ${definition}`).run();
+  } catch (error) {
+    if (!String(error.message).includes("duplicate column")) throw error;
+  }
+};
+
 db.prepare(
   `
   CREATE TABLE IF NOT EXISTS users (
@@ -38,10 +46,18 @@ CREATE TABLE IF NOT EXISTS message_history (
 );`,
 ).run();
 
-// Safe migration: add delivered_count if the column does not yet exist.
-try {
-  db.prepare(`ALTER TABLE message_history ADD COLUMN delivered_count INTEGER DEFAULT 0`).run();
-} catch { /* column already present */ }
+// New Table Delivery Detail.
+db.prepare(
+  `
+  CREATE TABLE IF NOT EXISTS delivery_detail (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  campaign_id TEXT NOT NULL,
+  recipient   TEXT NOT NULL,
+  message_id  TEXT,
+  status      TEXT DEFAULT 'PENDING',
+  updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+)`,
+).run();
 
 db.prepare(
   `
@@ -63,3 +79,26 @@ CREATE TABLE IF NOT EXISTS app_setting(
 
   `,
 ).run();
+
+// Create New Indexes.
+db.prepare(
+  `
+  CREATE INDEX IF NOT EXISTS idx_delivery_campaign ON delivery_detail(campaign_id)
+`,
+).run();
+
+db.prepare(
+  `
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_delivery_recipient ON delivery_detail(campaign_id, recipient)`,
+).run();
+
+// Migrations (safe to re-run).
+addColumn("message_history", "delivered_count INTEGER DEFAULT 0");
+addColumn("message_history", "dlr_final INTEGER DEFAULT 0");
+addColumn("app_setting", "telegramBotToken TEXT");
+addColumn("app_setting", "telegramChatId TEXT");
+addColumn("app_setting", "telegramEnabled INTEGER DEFAULT 0");
+addColumn("app_setting", "telegramDailySummaryEnabled INTEGER DEFAULT 0");
+addColumn("app_setting", "telegramDailySummaryTime TEXT DEFAULT '21:00'");
+addColumn("app_setting", "telegramLastDailySummaryOn TEXT");
+addColumn("app_setting", "dataRetentionDays INTEGER DEFAULT 90");
