@@ -102,3 +102,4 @@ addColumn("app_setting", "telegramDailySummaryEnabled INTEGER DEFAULT 0");
 addColumn("app_setting", "telegramDailySummaryTime TEXT DEFAULT '21:00'");
 addColumn("app_setting", "telegramLastDailySummaryOn TEXT");
 addColumn("app_setting", "dataRetentionDays INTEGER DEFAULT 90");
+addColumn("delivery_detail", "group_id TEXT");
