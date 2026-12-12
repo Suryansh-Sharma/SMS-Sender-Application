@@ -11,7 +11,10 @@ export function httpGet(urlString) {
       res.on("data", (chunk) => (body += chunk));
       res.on("end", () => {
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          return reject(new Error(`HTTP ${res.statusCode}`));
+          const err = new Error(`HTTP ${res.statusCode}`);
+          err.statusCode = res.statusCode;
+          err.body = body;
+          return reject(err);
         }
         resolve(body);
       });
@@ -43,7 +46,10 @@ export function httpPost(urlString, params) {
       res.on("data", (chunk) => (data += chunk));
       res.on("end", () => {
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          return reject(new Error(`HTTP ${res.statusCode}`));
+          const err = new Error(`HTTP ${res.statusCode}`);
+          err.statusCode = res.statusCode;
+          err.body = data;
+          return reject(err);
         }
         resolve(data);
       });
@@ -64,6 +70,7 @@ export async function withRetry(fn) {
       return await fn();
     } catch (err) {
       lastErr = err;
+      if (err.statusCode >= 400 && err.statusCode < 500) throw err;
       if (attempt < MAX_RETRIES - 1) {
         await new Promise((res) => setTimeout(res, (attempt + 1) * 2000));
       }

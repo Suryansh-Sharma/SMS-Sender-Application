@@ -2,8 +2,26 @@ import { ipcMain } from "electron";
 import { settingService } from "../services/settingService.js";
 import { messageHistoryRepo } from "../repositories/messageHistoryRepo.js";
 import { httpGet, httpPost, withRetry } from "../utils/http.js";
+import { deliveryDetailRepo } from "../repositories/deliveryDetailRepo.js";
 
 export const smsHandler = () => {
+  const FATAL_ERRORS = [
+    "Invalid API Key",
+    "Invalid Sender ID",
+    "Invalid Template Match",
+    "Insufficent", // SpringEdge's own spelling
+    "Promo Time Exceeded",
+    "Invalid Credentials or Inactive Account",
+  ];
+  const isFatal = (text) => FATAL_ERRORS.some((e) => String(text).includes(e));
+  const failedRows = (list) =>
+    list.map((recipient) => ({
+      recipient,
+      group_id: null,
+      message_id: null,
+      status: "FAILED",
+    }));
+
   ipcMain.handle("sms:getCurrentCredit", async () => {
     try {
       const setting = settingService.getSetting();
@@ -62,18 +80,28 @@ export const smsHandler = () => {
           };
         }
 
+        const campaignId = `CAMP-${Date.now()}`;
+        messageHistoryRepo.createSending({
+          campaign_id: campaignId,
+          category,
+          message,
+          total_recipients: total,
+          sent_by: sentBy,
+        });
+
         let successCount = 0;
         let failedCount = 0;
-        let groupId = null;
+        let firstGroupId = null;
+        let fatalError = null;
+        let stoppedAt = total;
 
         // SpringEdge hard limit: max 25 recipients per comma-separated request.
         // Inter-chunk delay keeps us under their 150 req/min rate limit.
         const CHUNK_SIZE = 25;
         const INTER_CHUNK_DELAY_MS = 450;
-
         for (let i = 0; i < total; i += CHUNK_SIZE) {
           const chunk = recipients.slice(i, i + CHUNK_SIZE);
-
+          let rows;
           try {
             const payload = {
               apikey: setting.smsApiKey,
@@ -93,35 +121,49 @@ export const smsHandler = () => {
 
             console.log("[SMS] API raw response:", body);
 
-            let parsed;
+            let parsed = null;
             try {
               parsed = JSON.parse(body);
             } catch {
-              console.error("[SMS] Non-JSON response:", body);
-              failedCount += chunk.length;
-              event.sender.send("sms:progress", {
-                sent: Math.min(i + CHUNK_SIZE, total),
-                total,
-                successCount,
-                failedCount,
-                lastError: body.trim(),
-              });
-              continue;
+              console.error("[SMS] Non-JSON response");
             }
 
             console.log("[SMS] Parsed response:", parsed);
-            const status = parsed.status ?? "";
-            if (status === "AWAITED-DLR" || status === "AWAITED_DLR") {
+
+            if (parsed?.status === "AWAITED-DLR") {
+              const groupId = String(parsed.groupID);
+              const ids = String(parsed.MessageIDs ?? "")
+                .split(",")
+                .map((s) => s.trim());
+              rows = chunk.map((recipient, idx) => ({
+                recipient,
+                group_id: groupId,
+                message_id: ids[idx] || null,
+                status: "PENDING",
+              }));
               successCount += chunk.length;
-              if (!groupId && parsed.groupID) groupId = String(parsed.groupID);
+              firstGroupId ??= groupId;
             } else {
-              console.error("[SMS] Unexpected status:", status, parsed);
+              console.error("[SMS] Unexpected status:", parsed?.status, parsed);
+              rows = failedRows(chunk);
               failedCount += chunk.length;
+              const errText = parsed?.error ?? body;
+              if (isFatal(errText)) {
+                fatalError = errText;
+                stoppedAt = i + chunk.length;
+              }
             }
           } catch (err) {
             console.error("[SMS] Request error after retries:", err);
+            rows = failedRows(chunk);
             failedCount += chunk.length;
+            const errText = err.body ?? err.message;
+            if (isFatal(errText)) {
+              fatalError = errText;
+              stoppedAt = i + chunk.length;
+            }
           }
+          deliveryDetailRepo.saveBatch(campaignId, rows);
 
           event.sender.send("sms:progress", {
             sent: Math.min(i + CHUNK_SIZE, total),
@@ -130,10 +172,19 @@ export const smsHandler = () => {
             failedCount,
           });
 
+          if (fatalError) break;
+
           // Respect SpringEdge 150 req/min rate limit between chunks.
           if (i + CHUNK_SIZE < total) {
             await new Promise((res) => setTimeout(res, INTER_CHUNK_DELAY_MS));
           }
+        }
+
+        // Numbers after a fatal error were never sent; record them as failed.
+        if (fatalError && stoppedAt < total) {
+          const rest = recipients.slice(stoppedAt);
+          deliveryDetailRepo.saveBatch(campaignId, failedRows(rest));
+          failedCount += rest.length;
         }
 
         const campaignStatus =
@@ -143,17 +194,19 @@ export const smsHandler = () => {
               ? "FAILED"
               : "PARTIAL";
 
-        messageHistoryRepo.save({
-          campaign_id: `CAMP-${Date.now()}`,
-          category,
-          message,
-          total_recipients: total,
+        messageHistoryRepo.finishSending(campaignId, {
           total_token_used: successCount,
           failed_count: failedCount,
           status: campaignStatus,
-          springedge_group_id: groupId,
-          sent_by: sentBy,
+          springedge_group_id: firstGroupId,
         });
+
+        if (fatalError) {
+          return {
+            success: false,
+            message: `${fatalError}: ${successCount} of ${total} sent.`,
+          };
+        }
 
         // A campaign where every chunk failed is a failure, not a success.
         if (campaignStatus === "FAILED") {
@@ -170,7 +223,7 @@ export const smsHandler = () => {
             totalRecipients: total,
             successCount,
             failedCount,
-            groupId,
+            groupId: firstGroupId,
             campaignStatus,
           },
         };
