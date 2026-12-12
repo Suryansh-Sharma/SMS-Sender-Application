@@ -23,7 +23,7 @@ export const settingRepo = {
     return db
       .prepare(
         `
-        INSERT OR REPLACE INTO app_setting (
+        INSERT INTO app_setting (
           id,
           smsApiKey,
           senderId,
@@ -43,7 +43,19 @@ export const settingRepo = {
           CURRENT_TIMESTAMP,
           ?
 
-        )
+        )ON CONFLICT(id) DO UPDATE SET
+          smsApiKey = excluded.smsApiKey,
+          senderId  = excluded.senderId,
+          smsUrl = excluded.smsUrl,
+          orgName = excluded.orgName,
+          orgPhone = excluded.orgPhone,
+          orgEmail = excluded.orgEmail,
+          orgAddress = excluded.orgAddress,
+          dailySmsLimit = excluded.dailySmsLimit,
+          appVersion = excluded.appVersion,
+          settingsLastUpdatedOn = CURRENT_TIMESTAMP,
+          settingsLastUpdatedBy = excluded.settingsLastUpdatedBy
+
       `,
       )
       .run(
