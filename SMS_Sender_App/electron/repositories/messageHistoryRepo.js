@@ -96,4 +96,69 @@ export const messageHistoryRepo = {
       },
     };
   },
+
+  createSending: ({
+    campaign_id,
+    category,
+    message,
+    total_recipients,
+    sent_by,
+  }) => {
+    return db
+      .prepare(
+        `INSERT INTO message_history
+        (campaign_id, category, message, total_recipients, status, sent_by)
+        VALUES (?, ?, ?, ?, 'SENDING', ?)`,
+      )
+      .run(campaign_id, category, message, total_recipients, sent_by ?? null);
+  },
+
+  finishSending: (
+    campaignId,
+    { total_token_used, failed_count, status, springedge_group_id },
+  ) => {
+    const res = db
+      .prepare(
+        `UPDATE message_history
+        SET total_token_used = ?, failed_count = ?, status = ?, springedge_group_id = ?
+        WHERE campaign_id = ?`,
+      )
+      .run(
+        total_token_used,
+        failed_count,
+        status,
+        springedge_group_id ?? null,
+        campaignId,
+      );
+    if (res.changes === 0) {
+      console.warn("[finishSending] no row updated for", campaignId);
+    }
+    return res;
+  },
+
+  markInterrupted: () => {
+    return db
+      .prepare(
+        `UPDATE message_history SET status = 'INTERRUPTED' WHERE status = 'SENDING'`,
+      )
+      .run().changes;
+  },
+
+  markDlrFinal: (campaignId) => {
+    return db
+      .prepare(`UPDATE message_history SET dlr_final = 1 WHERE campaign_id = ?`)
+      .run(campaignId);
+  },
+
+  getPendingDlrCampaigns: (days) => {
+    return db
+      .prepare(
+        `SELECT * FROM message_history
+    WHERE dlr_final = 0
+      AND springedge_group_id IS NOT NULL
+      AND sent_on >= datetime('now', ?)
+    ORDER BY sent_on`,
+      )
+      .all(`-${days} days`);
+  },
 };
