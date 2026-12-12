@@ -4,12 +4,13 @@
 
 **Order:**
 - **Part A: Reporting & delivery.** Uses only the existing SMS integration, no outside dependencies. Start now.
+- **Part C: Production essentials.** Backups, logging, safe sending, password hashing, role checks, auto-update. Do C1–C4 alongside Part A.
 - **Part B: WhatsApp.** Blocked until the client and SpringEdge confirm WhatsApp access (see [B0](#b0-prerequisites-from-client--springedge)).
 
 | Target | Tickets |
 |---|---|
-| **Milestone 1 (first release, ASAP)** | A1 – A6 |
-| Milestone 2 | A7 – A9 |
+| **Milestone 1 (first release, ASAP)** | A1 – A6, C1 – C4 |
+| Milestone 2 | A7 – A9, C5 – C7 |
 | When WhatsApp access is ready | B1 – B4 |
 
 ---
@@ -121,7 +122,7 @@ flowchart LR
 ## Design decisions (apply to all tickets)
 
 1. **Desktop-safe: do the work now, catch up on next start.** Users can close the app at any moment, so never rely on `setTimeout`. Anything time-based (DLR refresh, daily summary) runs on the next app start if it was missed.
-2. **Match delivery reports by phone number, not message ID.** SpringEdge's DLR returns `[{ id, Recipient, status, UpdatedTime }]`. The number is always there; whether the send response includes `MessageIDs` is **not verified yet**. Store `message_id` when you have it, but key updates on `(campaign_id, recipient)`.
+2. **Match delivery reports by phone number, not message ID.** SpringEdge's group status API returns `[{ id, Recipient, status, UpdatedTime }]`. The send reply includes `MessageIDs` (e.g. `"133917026-1"`), but key updates on `(campaign_id, recipient)`; store `message_id` as extra info.
 3. **Pending vs final status.** `PENDING` and `AWAITED-DLR` are pending. Everything else (`DELIVRD`, `UNDLIVRD`, `FAILED`, `EXPIRED`, `REJECTD`…) is final. Confirm the real list in A2.
 4. **Telegram is best-effort.** If it fails, log the error and carry on. Never fail a campaign because of Telegram, and cap the wait at about 15 s.
 5. **Secrets.** Encrypt keys and tokens with `safeStorage` (the pattern already in `settingRepo.js`). Never log tokens or URLs containing `apikey`.
@@ -222,10 +223,11 @@ git commit -m "feat: add Phase 2 schema for delivery tracking, Telegram and rete
 Send a test campaign to 2–3 of your own numbers. `smsHandler.js` already logs `[SMS] API raw response` and `[DLR] Raw response`. Click Refresh in Message History after a minute. Copy both responses into this doc:
 
 ```
-Send response:  <paste here>
-DLR response:   <paste here>
-Status values seen:  <e.g. DELIVRD, ...>
-Recipient format in DLR:  <e.g. 919876543210 or 9876543210?>
+Send response:  {"groupID":133917026,"MessageIDs":"133917026-1","status":"AWAITED-DLR"}   (groupID is a number)
+DLR endpoint:   POST {smsUrl}/api/status/group  body: apikey, messagegid=<groupID>, format=json  (old /api/report/delivery/ = 404)
+DLR response:   [{"id":"133917026-1","Recipient":"91XXXXXXXXXX","status":"DELIVRD","UpdatedTime":"2026-12-12 18:27:11"}]  (a JSON array; UpdatedTime is a Unix timestamp until the report arrives)
+Status values seen:  DELIVRD (others still to confirm)
+Recipient format in DLR:  91 + 10 digits (string) → normalise with .slice(-10). id = the MessageIDs value
 ```
 
 You store numbers as 10 digits (`9876543210`). If the DLR returns `91…`, normalise with `String(r.Recipient).slice(-10)` before matching.
@@ -270,8 +272,19 @@ export const deliveryDetailRepo = {
 };
 ```
 
+### ⚠️ Two problems in the current send code (fix them in this ticket)
+1. **Only the first chunk's delivery report is ever fetched.** Each chunk of 25 numbers is a **separate request with its own `groupID`**, but the code keeps only the first one (`if (!groupId && parsed.groupID)`). For a 500-recipient campaign, refresh only ever covers 25 numbers. **Fix:** store the `group_id` on every `delivery_detail` row, and fetch the DLR once per distinct group.
+2. **Closing the app mid-send loses the whole campaign record.** The campaign is saved only *after* the loop. If the app is closed or crashes at chunk 30 of 80, 750 SMS were sent (and paid for) with no record at all. **Fix:** insert the campaign as `SENDING` before the loop, save each chunk's rows as soon as its response arrives, and update the totals at the end.
+
+**Schema addition** (in `db.js`, with the other migrations):
+```js
+addColumn("delivery_detail", "group_id TEXT");
+```
+
 ### Step 3: `messageHistoryRepo.js` additions
-- `saveWithRecipients(campaign, rows)`: a `db.transaction` that calls the existing `save(campaign)` and then `deliveryDetailRepo.saveBatch(campaign.campaign_id, rows)`.
+- `createSending(campaign)`: INSERT with `status = 'SENDING'` and zero counts, before the loop
+- `finishSending(campaignId, { total_token_used, failed_count, status, springedge_group_id })`: UPDATE at the end (keep `springedge_group_id` = the first group, for old code paths)
+- `markInterrupted()`: `UPDATE message_history SET status = 'INTERRUPTED' WHERE status = 'SENDING'`. Call it once at startup in `main.js`: any campaign still `SENDING` at startup was cut off by a close or crash.
 - `markDlrFinal(campaignId)`: `UPDATE message_history SET dlr_final = 1 WHERE campaign_id = ?`
 - `getPendingDlrCampaigns(days)`:
   ```sql
@@ -283,13 +296,13 @@ export const deliveryDetailRepo = {
   ```
 
 ### Step 4: change `sms:sendMessage` in `smsHandler.js`
-1. Move `const campaignId = \`CAMP-${Date.now()}\`` to **before** the loop.
-2. Add `const detailRows = [];` before the loop.
-3. In each branch of the loop, push one row per number in `chunk`:
-   - accepted (`AWAITED-DLR`): `{ recipient, message_id: null, status: "PENDING" }`
-   - rejected status, non-JSON response, or caught error: `status: "FAILED"`
-   - if Step 0 showed `MessageIDs` in the response, fill `message_id`. If not, leave it null.
-4. Replace `messageHistoryRepo.save({...})` with `messageHistoryRepo.saveWithRecipients({...}, detailRows)`, using `campaignId`.
+1. Move `const campaignId = \`CAMP-${Date.now()}\`` to **before** the loop, and call `messageHistoryRepo.createSending({...})` right after the daily-limit check.
+2. Inside the loop, after each chunk's response, build that chunk's rows and save them **immediately** with `deliveryDetailRepo.saveBatch(campaignId, rows)`:
+   - accepted (`AWAITED-DLR`): `{ recipient, group_id: String(parsed.groupID), message_id, status: "PENDING" }`
+   - `message_id`: `MessageIDs` is a string like `"133917026-1"`. For several numbers it's probably comma-separated in the same order as `to`, so use `String(parsed.MessageIDs ?? "").split(",")[index] || null`. Check with a 2-number test.
+   - rejected status, non-JSON response, or caught error: `{ recipient, group_id: null, message_id: null, status: "FAILED" }`
+3. After the loop, replace `messageHistoryRepo.save({...})` with `messageHistoryRepo.finishSending(campaignId, {...})`.
+4. In `saveBatch`, add `group_id` to the INSERT.
 
 ### Step 5: `dlrService.js`, the reusable DLR refresh
 A6 will call this on startup, so it can't live inside the IPC handler.
@@ -301,10 +314,17 @@ import { messageHistoryRepo } from "../repositories/messageHistoryRepo.js";
 
 export const dlrService = {
   // returns { total, delivered, failed, pending }
-  refreshCampaign: async (campaignId, groupId) => {
-    // 1. build the URL exactly like sms:getDeliveryReport does today
-    // 2. fetch + JSON.parse (same Array.isArray / parsed.report handling)
-    // 3. map records → { recipient: last 10 digits, status, updated_at: r.UpdatedTime }
+  refreshCampaign: async (campaignId, fallbackGroupId) => {
+    // 0. groups = SELECT DISTINCT group_id FROM delivery_detail WHERE campaign_id = ? AND group_id IS NOT NULL
+    //    (old campaigns have no rows → use [fallbackGroupId])
+    // for each group (await sleep(500) between them):
+    // 1. httpPost(`${smsUrl}/api/status/group`, { apikey, messagegid: groupId, format: "json" })
+    //    (POST, so the API key is in the body, not the URL; note the spelling "messagegid")
+    // 2. JSON.parse; const records = Array.isArray(parsed) ? parsed : [parsed]
+    // 3. map records → { recipient: String(r.Recipient).slice(-10), message_id: r.id,
+    //      status: pending ? "PENDING" : r.status, updated_at: pending ? null : r.UpdatedTime }
+    //    where pending = /^\d+$/.test(String(r.UpdatedTime))  (Unix timestamp = no report yet)
+    // after all groups:
     // 4. deliveryDetailRepo.upsertStatuses(campaignId, mapped)
     // 5. const counts = deliveryDetailRepo.getCounts(campaignId)
     // 6. messageHistoryRepo.updateDelivery({ campaign_id, delivered_count: counts.delivered })
@@ -362,7 +382,7 @@ git commit -m "feat: track delivery status per recipient"
 4. Check it from DevTools console (open automatically in dev): `await window.api.getDeliveryDetail("CAMP-...")` should print the rows.
 
 ### 🤖 AI part: prompt
-> Implement the A3 UI part from `docs/PHASE2_PLAN.md`. The backend `window.api.getDeliveryDetail` and the `pending_count` / `dlr_final` / `delivered_count` fields already exist. In `MessageHistoryPage.tsx`: add Delivered `x / total`, Pending and DLR state (Final/Pending tag) columns; disable Refresh when `dlr_final = 1` or there's no group ID; add a "View recipients" button that opens an AntD Drawer with a table (recipient, status tag, updated at) and a status filter. Campaigns without detail rows should show aggregate counts only.
+> Implement the A3 UI part from `docs/PHASE2_PLAN.md`. The backend `window.api.getDeliveryDetail` and the `pending_count` / `dlr_final` / `delivered_count` fields already exist. In `MessageHistoryPage.tsx`: add Delivered `x / total`, Pending and DLR state (Final/Pending tag) columns; add a Refresh button column (`handleRefreshDelivery` exists but is never rendered), disabled when `dlr_final = 1` or there's no group ID; add a "View recipients" button that opens an AntD Drawer with a table (recipient, status tag, updated at) and a status filter. Campaigns without detail rows should show aggregate counts only.
 
 **Review the diff for:** no new IPC channels added (you already made them), types match yours, no `any`.
 
@@ -658,6 +678,183 @@ In `main.js`: call it once after the window opens, and again every 10 minutes wi
 
 ---
 
+# Part C: Production essentials
+
+These have nothing to do with new features. They're what keeps a desktop app safe once a real school relies on it: no lost data, no lost money, and a way to find out what went wrong on a PC you can't see.
+
+| | Ticket | Who | Effort | Milestone | Why it's essential |
+|---|---|---|---|---|---|
+| C1 | Database safety + backups | 🤝 | 2 h | **M1** | All campaign history lives in one `app.db`. A disk failure or Windows reinstall loses everything. |
+| C2 | Log file + crash handling | 🤖 | 1.5 h | **M1** | `console.log` is invisible in the installed app. When the client says "SMS didn't go", you need a log to read. |
+| C3 | Don't close while sending | 🧑 | 1 h | **M1** | Closing the window mid-send stops the campaign halfway. |
+| C4 | Release fixes + checklist | 🤖 | 1 h | **M1** | Wrong icon path, three different app names, no version history. |
+| C5 | Hash passwords | 🧑 | 2 h | M2 | Passwords are stored as plain text, and the defaults are in the source code. |
+| C6 | Role checks in the main process | 🧑 | 2 h | M2 | Admin actions are only hidden in the UI; the IPC handlers accept anyone. |
+| C7 | Auto-update | 🤖 | 2–3 h | M2 | Without it, every fix means reinstalling by hand on the client's PC. |
+
+## C1: Database safety + backups
+
+| | |
+|---|---|
+| **Who** | 🤝 **Split.** 🧑 You: WAL mode + automatic backup. 🤖 AI: Backup/Restore buttons. |
+| **Branch** | `feature/C1-db-backup` |
+| **You learn** | SQLite journal modes, online backups |
+
+### 🧑 Your part
+1. **WAL mode** (one line, in `db.js` right after `new Database(...)`):
+   ```js
+   db.pragma("journal_mode = WAL");
+   ```
+   WAL (write-ahead logging) makes writes safer if the app crashes and lets reads happen while a write is in progress. You'll see two extra files next to `app.db` (`-wal`, `-shm`). That's normal; never copy `app.db` alone while the app is running.
+2. **Automatic daily backup:** `electron/services/backupService.js`:
+   ```js
+   // better-sqlite3 has a built-in online backup that is safe while the app is running:
+   //   await db.backup(filePath)
+   export async function runDailyBackup() {
+     // TODO: dir = path.join(app.getPath("userData"), "backups"); fs.mkdirSync(dir, { recursive: true })
+     // TODO: file = `app_${YYYY-MM-DD}.db`; if it already exists → return (once per day)
+     // TODO: await db.backup(path.join(dir, file))
+     // TODO: keep the newest 7 app_*.db files, delete the older ones
+   }
+   ```
+   Call it from `main.js` after the window opens, without `await` (like A6).
+
+### 🤖 AI prompt
+> Implement the C1 AI part from `docs/PHASE2_PLAN.md`. Add an ADMIN-only "Backup & Restore" card on AppSetupPage: "Backup now" uses `dialog.showSaveDialog` + `db.backup(path)`; "Restore" uses `dialog.showOpenDialog`, shows a confirm, closes the db, copies the chosen file over `app.db`, and relaunches with `app.relaunch(); app.exit()`. Add "Open backups folder" via `shell.openPath`. IPC + preload + types.
+
+**Review for:** restore asks for confirmation; it closes the DB before copying.
+
+## C2: Log file + crash handling
+
+| | |
+|---|---|
+| **Who** | 🤖 **AI** |
+| **Branch** | `feature/C2-logging` |
+
+### 🤖 AI prompt
+> Implement C2 from `docs/PHASE2_PLAN.md`. Add `electron-log`, call `log.initialize()` in main.js, and route `console.log/error` in the main process to it (file in `%APPDATA%/<app>/logs/main.log`, max 5 MB). Add `process.on("uncaughtException")` and `process.on("unhandledRejection")` that log the error. Add a React ErrorBoundary around `<App />` showing "Something went wrong" + Reload. Add an "Open log folder" button on the About page. Make sure no API key or bot token is ever written to the log.
+
+**Review for:** grep the diff and the existing `console.log` calls for anything that prints keys, tokens or full request URLs.
+
+## C3: Don't close while sending
+
+| | |
+|---|---|
+| **Who** | 🧑 **You** |
+| **Branch** | `feature/C3-close-guard` |
+| **You learn** | Window lifecycle events, sharing state in the main process |
+
+### Steps
+1. In `smsHandler.js`, export a flag: `export let isSending = false;` → set it `true` before the loop and `false` in a `finally` block (so an error can't leave it stuck at `true`).
+2. In `main.js`, inside `createWindow()`:
+   ```js
+   mainWindow.on("close", (event) => {
+     if (!isSending) return;
+     const choice = dialog.showMessageBoxSync(mainWindow, {
+       type: "warning",
+       buttons: ["Keep sending", "Close anyway"],
+       defaultId: 0,
+       cancelId: 0,
+       message: "A campaign is still sending.",
+       detail: "Closing now will stop it. Messages already sent will not be cancelled.",
+     });
+     // TODO: if choice === 0 → event.preventDefault()
+   });
+   ```
+3. Do the same check for WhatsApp later (B2).
+
+### Test
+- [ ] Send to 50+ numbers and click ✕ during the send → warning appears; "Keep sending" keeps it going
+- [ ] After the send finishes, ✕ closes without a warning
+
+## C4: Release fixes + checklist
+
+| | |
+|---|---|
+| **Who** | 🤖 **AI** |
+| **Branch** | `chore/C4-release-fixes` |
+
+### 🤖 AI prompt
+> Implement C4 from `docs/PHASE2_PLAN.md`. In main.js fix the window icon path (`build/icon.ico` doesn't exist; use `build/nps-bg-removed.ico`) and change `app.setName("SMS Sender Pro")` to use the package productName. Make the navbar brand read the app name from one constant. Show `app.getVersion()` on the About page (via IPC). Add `CHANGELOG.md` with a 1.1.0 entry for Phase 2. Bump package.json to 1.1.0.
+
+### Release checklist (do this every release)
+- [ ] `npm run lint` and `npx tsc -b` pass
+- [ ] Bump `version` in `package.json` + add a `CHANGELOG.md` entry
+- [ ] Test on a **fresh** `app.db` (rename yours) and on a **copy of the client's** `app.db`
+- [ ] Send a real campaign; check history, delivery refresh, CSV and Telegram
+- [ ] `npm run build:win`, install the `.exe` on a clean user account, repeat the smoke test
+- [ ] Back up the client's `app.db` before installing the update on their PC
+- [ ] Tag the release: `git tag v1.1.0 && git push --tags`
+
+## C5: Hash passwords
+
+| | |
+|---|---|
+| **Who** | 🧑 **You** |
+| **Branch** | `feature/C5-password-hashing` |
+| **Files** | `electron/utils/password.js` (new), `electron/services/userService.js`, `electron/repositories/userRepo.js`, `electron/db/initAdmin.js` |
+| **You learn** | Why and how passwords are hashed and salted |
+
+### Concepts
+- **Hashing** turns a password into a fixed string you can't reverse. At login you hash what the user typed and compare. If someone copies `app.db`, they don't get the passwords.
+- **Salt:** a random value stored with each hash, so two users with the same password get different hashes.
+- Node's built-in `crypto.scryptSync` does both, so no library is needed.
+
+### Steps
+```js
+import crypto from "crypto";
+
+export const hashPassword = (plain) => {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(plain, salt, 64).toString("hex");
+  return `scrypt$${salt}$${hash}`;
+};
+
+export const verifyPassword = (plain, stored) => {
+  // TODO: if !stored.startsWith("scrypt$") → legacy plain text: return plain === stored
+  // TODO: split into salt + hash, recompute, compare with crypto.timingSafeEqual(Buffer, Buffer)
+};
+```
+- Use `hashPassword` everywhere a password is **written**: create user, reset, update, the default admin.
+- In `userService.login`, use `verifyPassword`. If it succeeds and the stored value is legacy plain text, **re-save it hashed** straight away. Existing users then upgrade automatically on their next login, with no migration script.
+- **Never return the `password` column to the renderer**: remove it from the user object returned by `login` (it currently ends up in `localStorage`).
+
+### Test
+- [ ] Old user logs in with the old password → works, and the DB now shows `scrypt$...`
+- [ ] Logs in again → still works
+- [ ] Wrong password → rejected
+- [ ] `localStorage.user` in DevTools has no password field
+
+## C6: Role checks in the main process
+
+| | |
+|---|---|
+| **Who** | 🧑 **You** |
+| **Branch** | `feature/C6-main-auth` |
+| **You learn** | Why the UI is never a security boundary |
+
+**Problem:** anyone can open DevTools and run `window.api.createNewUser(...)` or `window.api.saveApplicationSetting(...)`. Hiding a page in React doesn't protect the handler behind it.
+
+### Steps
+1. `electron/session.js`: `let currentUser = null; export const setUser = (u) => …; export const getUser = () => currentUser;`
+2. `user:login` success → `setUser(user)`. Add a `user:logout` IPC that clears it, and call it from `AuthContext.logout`.
+3. Helper: `export const requireAdmin = () => { if (getUser()?.role !== "ADMIN") throw new Error("Not allowed"); };`, called at the top of the admin-only handlers: create user, reset password, save settings (except during first setup when no settings exist yet), Telegram settings, backup/restore.
+4. Because the session lives in memory, restarting the app logs the user out. That's correct; `AuthContext` should stop restoring the user from `localStorage` (or re-validate it with the main process on start).
+
+## C7: Auto-update
+
+| | |
+|---|---|
+| **Who** | 🤖 **AI** |
+| **Branch** | `feature/C7-auto-update` |
+
+### 🤖 AI prompt
+> Implement C7 from `docs/PHASE2_PLAN.md`. Add `electron-updater` with the GitHub provider in package.json `build.publish`. On startup (production only) check for updates, download in the background, and show "Update ready, restart now?". Log every step. Add `npm run release` that builds and publishes with `GH_TOKEN`.
+
+**Decide first:** auto-update from GitHub Releases needs the releases to be downloadable by the client's PC. With a **private** repo, that means embedding a token (not recommended) or hosting the installer somewhere public, e.g. a separate public "releases-only" repo. Windows SmartScreen will also warn on an unsigned installer until you buy a code-signing certificate.
+
+---
+
 # Part B: WhatsApp (after client + SpringEdge sign-off)
 
 ## B0: Prerequisites from client & SpringEdge
@@ -813,13 +1010,20 @@ Success → `{ "messages": [ { "id": "wamid.xxx" } ] }`. Errors (Meta style) →
 | A7 | Daily summary | 🤝 You: trigger · AI: rest | 2 h | M2 |
 | A8 | Auto-cleanup | 🤖 AI | 1.5 h | M2 |
 | A9 | Analytics | 🤖 AI | 2 h | M2 |
+| C1 | Database safety + backups | 🤝 You: WAL + auto backup · AI: buttons | 2 h | M1 |
+| C2 | Log file + crash handling | 🤖 AI | 1.5 h | M1 |
+| C3 | Don't close while sending | 🧑 You | 1 h | M1 |
+| C4 | Release fixes + checklist | 🤖 AI | 1 h | M1 |
+| C5 | Hash passwords | 🧑 You | 2 h | M2 |
+| C6 | Role checks in main process | 🧑 You | 2 h | M2 |
+| C7 | Auto-update | 🤖 AI | 2–3 h | M2 |
 | B0 | Client + SpringEdge questions | You (talk) | — | **start now** |
 | B1 | WA settings | 🤖 AI | 2 h | after B0 |
 | B2 | WA send handler | 🧑 You | 3–4 h | after B0 |
 | B3 | Channel selector | 🤖 AI | 2 h | after B0 |
 | B4 | WA history | 🤖 AI | 1.5 h | after B0 |
 
-**Milestone 1:** A1–A6 ≈ 13–16 h, about 9 h of it written by you.
+**Milestone 1:** A1–A6 + C1–C4 ≈ 19–23 h, about 11 h of it written by you.
 
 ---
 
