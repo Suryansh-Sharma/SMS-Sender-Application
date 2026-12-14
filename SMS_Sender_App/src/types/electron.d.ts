@@ -12,7 +12,7 @@ import type {
 
 import type { PaginationResponse } from "./common";
 
-import type { MessageHistory } from "./messageHistory";
+import type { DeliveryDetail, MessageHistory } from "./messageHistory";
 
 import type {
   DashboardStatsResponse,
@@ -97,7 +97,11 @@ declare global {
         payload: AppSettingPayload,
       ) => Promise<AppSettingApiResponse>;
       getApplicationSetting: () => Promise<AppSettingApiResponse>;
-      getCurrentSmsCredit: () => Promise<{ success: boolean; data?: number; message?: string }>;
+      getCurrentSmsCredit: () => Promise<{
+        success: boolean;
+        data?: number;
+        message?: string;
+      }>;
       sendSms: (payload: {
         recipients: string[];
         message: string;
@@ -115,13 +119,30 @@ declare global {
           campaignStatus: "SENT" | "PARTIAL" | "FAILED";
         };
       }>;
-      onSmsProgress: (callback: (data: { sent: number; total: number; successCount: number; failedCount: number }) => void) => void;
+      onSmsProgress: (
+        callback: (data: {
+          sent: number;
+          total: number;
+          successCount: number;
+          failedCount: number;
+        }) => void,
+      ) => void;
       offSmsProgress: () => void;
-      getDeliveryReport: (payload: { groupId: string; campaignId: string }) => Promise<{
+      getDeliveryReport: (payload: {
+        groupId: string | null;
+        campaignId: string;
+      }) => Promise<{
         success: boolean;
-        data?: { deliveredCount: number };
+        data?: {
+          deliveredCount: number;
+          total: number;
+          delivered: number;
+          pending: number;
+          failed: number;
+        };
         message?: string;
       }>;
+      getDeliveryDetail: (campaignId: string) => Promise<DeliveryDetail[]>;
     };
   }
 }

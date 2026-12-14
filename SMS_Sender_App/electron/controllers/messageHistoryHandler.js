@@ -8,4 +8,8 @@ export const registerMessageHistoryHandlers = () => {
       return messageHistoryService.getHistory(page, limit, sortBy, sortOrder);
     },
   );
+
+  ipcMain.handle("delivery:getByCampaign", async (_, { campaignId }) => {
+    return messageHistoryService.getDeliveryDetail(campaignId);
+  });
 };
