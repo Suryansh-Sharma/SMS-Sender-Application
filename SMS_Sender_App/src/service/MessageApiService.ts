@@ -12,4 +12,8 @@ export const messageHistoryApi = {
       sortOrder,
     );
   },
+
+  getDeliveryDetail: async (campaignId: string) => {
+    return await window.api.getDeliveryDetail(campaignId);
+  },
 };

@@ -1,7 +1,7 @@
 import { db } from "../db/db.js";
 const allowedSortFields = [
   "sent_on",
-  "failed_counts",
+  "failed_count",
   "total_recipients",
   "category",
 ];
@@ -74,9 +74,14 @@ export const messageHistoryRepo = {
 
     // Fetch Data.
     const query = `
-      SELECT *
-      FROM message_history
-      ORDER BY ${sortBy} ${sortOrder}
+      SELECT m.*,
+        (SELECT COUNT(*) FROM delivery_detail d
+          WHERE d.campaign_id = m.campaign_id) AS detail_count,
+        (SELECT COUNT(*) FROM delivery_detail d
+          WHERE d.campaign_id = m.campaign_id
+            AND d.status IN ('PENDING', 'AWAITED-DLR')) AS pending_count
+      FROM message_history m
+      ORDER BY m.${sortBy} ${sortOrder}
       LIMIT ? OFFSET ?
     `;
     const data = db.prepare(query).all(limit, offset);
