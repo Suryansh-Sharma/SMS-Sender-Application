@@ -6,26 +6,54 @@ const allowedSortFields = [
   "category",
 ];
 export const messageHistoryRepo = {
-  save: ({ campaign_id, category, message, total_recipients, total_token_used, failed_count, status, springedge_group_id, sent_by }) => {
-    return db.prepare(`
+  save: ({
+    campaign_id,
+    category,
+    message,
+    total_recipients,
+    total_token_used,
+    failed_count,
+    status,
+    springedge_group_id,
+    sent_by,
+  }) => {
+    return db
+      .prepare(
+        `
       INSERT INTO message_history
         (campaign_id, category, message, total_recipients, total_token_used, failed_count, status, springedge_group_id, sent_by)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(campaign_id, category, message, total_recipients, total_token_used, failed_count, status, springedge_group_id ?? null, sent_by ?? null);
+    `,
+      )
+      .run(
+        campaign_id,
+        category,
+        message,
+        total_recipients,
+        total_token_used,
+        failed_count,
+        status,
+        springedge_group_id ?? null,
+        sent_by ?? null,
+      );
   },
 
   getTodaySentCount: () => {
-    return db.prepare(
-      `SELECT COALESCE(SUM(total_recipients), 0) as total
+    return db
+      .prepare(
+        `SELECT COALESCE(SUM(total_recipients), 0) as total
        FROM message_history
-       WHERE date(sent_on, 'localtime') = date('now', 'localtime')`
-    ).get().total;
+       WHERE date(sent_on, 'localtime') = date('now', 'localtime')`,
+      )
+      .get().total;
   },
 
   updateDelivery: ({ campaign_id, delivered_count }) => {
-    return db.prepare(
-      `UPDATE message_history SET delivered_count = ? WHERE campaign_id = ?`
-    ).run(delivered_count, campaign_id);
+    return db
+      .prepare(
+        `UPDATE message_history SET delivered_count = ? WHERE campaign_id = ?`,
+      )
+      .run(delivered_count, campaign_id);
   },
 
   getPaginated: ({
@@ -67,5 +95,70 @@ export const messageHistoryRepo = {
         totalPages: Math.ceil(total / limit),
       },
     };
+  },
+
+  createSending: ({
+    campaign_id,
+    category,
+    message,
+    total_recipients,
+    sent_by,
+  }) => {
+    return db
+      .prepare(
+        `INSERT INTO message_history
+        (campaign_id, category, message, total_recipients, status, sent_by)
+        VALUES (?, ?, ?, ?, 'SENDING', ?)`,
+      )
+      .run(campaign_id, category, message, total_recipients, sent_by ?? null);
+  },
+
+  finishSending: (
+    campaignId,
+    { total_token_used, failed_count, status, springedge_group_id },
+  ) => {
+    const res = db
+      .prepare(
+        `UPDATE message_history
+        SET total_token_used = ?, failed_count = ?, status = ?, springedge_group_id = ?
+        WHERE campaign_id = ?`,
+      )
+      .run(
+        total_token_used,
+        failed_count,
+        status,
+        springedge_group_id ?? null,
+        campaignId,
+      );
+    if (res.changes === 0) {
+      console.warn("[finishSending] no row updated for", campaignId);
+    }
+    return res;
+  },
+
+  markInterrupted: () => {
+    return db
+      .prepare(
+        `UPDATE message_history SET status = 'INTERRUPTED' WHERE status = 'SENDING'`,
+      )
+      .run().changes;
+  },
+
+  markDlrFinal: (campaignId) => {
+    return db
+      .prepare(`UPDATE message_history SET dlr_final = 1 WHERE campaign_id = ?`)
+      .run(campaignId);
+  },
+
+  getPendingDlrCampaigns: (days) => {
+    return db
+      .prepare(
+        `SELECT * FROM message_history
+    WHERE dlr_final = 0
+      AND springedge_group_id IS NOT NULL
+      AND sent_on >= datetime('now', ?)
+    ORDER BY sent_on`,
+      )
+      .all(`-${days} days`);
   },
 };
