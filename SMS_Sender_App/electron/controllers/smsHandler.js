@@ -2,6 +2,7 @@ import { ipcMain } from "electron";
 import { settingService } from "../services/settingService.js";
 import { messageHistoryRepo } from "../repositories/messageHistoryRepo.js";
 import { httpGet, httpPost, withRetry } from "../utils/http.js";
+import { dlrService } from "../services/dlrService.js";
 import { deliveryDetailRepo } from "../repositories/deliveryDetailRepo.js";
 
 export const smsHandler = () => {
@@ -115,8 +116,11 @@ export const smsHandler = () => {
               payload.dlt_template_id = templateId;
             }
 
-            const body = await withRetry(() =>
-              httpPost(`${setting.smsUrl}/api/web/send/`, payload),
+            // No retry: after a timeout the SMS may already be sent, and
+            // sending again would deliver (and charge) it twice.
+            const body = await httpPost(
+              `${setting.smsUrl}/api/web/send/`,
+              payload,
             );
 
             console.log("[SMS] API raw response:", body);
@@ -154,7 +158,7 @@ export const smsHandler = () => {
               }
             }
           } catch (err) {
-            console.error("[SMS] Request error after retries:", err);
+            console.error("[SMS] Request error:", err);
             rows = failedRows(chunk);
             failedCount += chunk.length;
             const errText = err.body ?? err.message;
@@ -201,6 +205,9 @@ export const smsHandler = () => {
           springedge_group_id: firstGroupId,
         });
 
+        // Nothing was accepted, so there is no delivery report to wait for.
+        if (successCount === 0) messageHistoryRepo.markDlrFinal(campaignId);
+
         if (fatalError) {
           return {
             success: false,
@@ -241,44 +248,11 @@ export const smsHandler = () => {
     "sms:getDeliveryReport",
     async (_, { groupId, campaignId }) => {
       try {
-        const setting = settingService.getSetting();
-        if (!setting.smsApiKey || !setting.smsUrl) {
-          return { success: false, message: "SMS settings not configured." };
-        }
-
-        const url = new URL(`${setting.smsUrl}/api/report/delivery/`);
-        url.searchParams.set("apikey", setting.smsApiKey);
-        url.searchParams.set("groupid", groupId);
-        url.searchParams.set("format", "json");
-
-        const body = await withRetry(() => httpGet(url.toString()));
-        console.log("[DLR] Raw response:", body);
-
-        let records;
-        try {
-          const parsed = JSON.parse(body);
-          records = Array.isArray(parsed) ? parsed : (parsed.report ?? []);
-        } catch {
-          return {
-            success: false,
-            message: "Unexpected delivery report response.",
-          };
-        }
-
-        // SpringEdge confirmed status value is "DELIVRD" (not "DELIVERED").
-        // Response shape: [{ id, Recipient, status, UpdatedTime }]
-        const deliveredCount = records.filter(
-          (r) => r.status === "DELIVRD",
-        ).length;
-
-        if (campaignId) {
-          messageHistoryRepo.updateDelivery({
-            campaign_id: campaignId,
-            delivered_count: deliveredCount,
-          });
-        }
-
-        return { success: true, data: { deliveredCount } };
+        const counts = await dlrService.refreshCampaign(campaignId, groupId);
+        return {
+          success: true,
+          data: { deliveredCount: counts.delivered, ...counts },
+        };
       } catch (error) {
         return {
           success: false,

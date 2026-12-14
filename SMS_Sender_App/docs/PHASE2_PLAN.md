@@ -123,7 +123,21 @@ flowchart LR
 
 1. **Desktop-safe: do the work now, catch up on next start.** Users can close the app at any moment, so never rely on `setTimeout`. Anything time-based (DLR refresh, daily summary) runs on the next app start if it was missed.
 2. **Match delivery reports by phone number, not message ID.** SpringEdge's group status API returns `[{ id, Recipient, status, UpdatedTime }]`. The send reply includes `MessageIDs` (e.g. `"133917026-1"`), but key updates on `(campaign_id, recipient)`; store `message_id` as extra info.
-3. **Pending vs final status.** `PENDING` and `AWAITED-DLR` are pending. Everything else (`DELIVRD`, `UNDLIVRD`, `FAILED`, `EXPIRED`, `REJECTD`…) is final. Confirm the real list in A2.
+3. **Pending vs final status** (confirmed from the SpringEdge docs). Only `AWAITED-DLR` (and our own `PENDING`) are pending; everything else is final.
+
+   | Status | Meaning | Counts as |
+   |---|---|---|
+   | `DELIVRD` | Delivered | delivered |
+   | `AWAITED-DLR` | Sent, waiting for the delivery report | pending |
+   | `EXPIRED-DLR` | No delivery report within 48 hours | failed (outcome unknown) |
+   | `UNDELIV`, `FAILED` | Not delivered | failed |
+   | `EXPIRED` | Phone unreachable for too long | failed |
+   | `REJECTD` | Refused by the operator | failed |
+   | `DNDNUMB` | Number on DND | failed |
+   | `INVLD-NUM` | Invalid number | failed |
+   | `CANCELLED` | Scheduled send cancelled | failed |
+
+   **Send errors that affect the whole campaign** (stop sending the remaining chunks, see A2 Step 4): `Invalid API Key`, `Invalid Sender ID`, `Invalid Template Match`, `Insufficent Funds` (SpringEdge's spelling), `Promo Time Exceeded.` (HTTP 403; promotional SMS only 09:00–21:00), `Invalid Credentials or Inactive Account`. `Invalid Mobile Numbers` affects only that chunk.
 4. **Telegram is best-effort.** If it fails, log the error and carry on. Never fail a campaign because of Telegram, and cap the wait at about 15 s.
 5. **Secrets.** Encrypt keys and tokens with `safeStorage` (the pattern already in `settingRepo.js`). Never log tokens or URLs containing `apikey`.
 6. **One CSV helper.** `electron/utils/csv.js` is shared by export, Telegram and cleanup backups.
@@ -301,8 +315,9 @@ addColumn("delivery_detail", "group_id TEXT");
    - accepted (`AWAITED-DLR`): `{ recipient, group_id: String(parsed.groupID), message_id, status: "PENDING" }`
    - `message_id`: `MessageIDs` is a string like `"133917026-1"`. For several numbers it's probably comma-separated in the same order as `to`, so use `String(parsed.MessageIDs ?? "").split(",")[index] || null`. Check with a 2-number test.
    - rejected status, non-JSON response, or caught error: `{ recipient, group_id: null, message_id: null, status: "FAILED" }`
-3. After the loop, replace `messageHistoryRepo.save({...})` with `messageHistoryRepo.finishSending(campaignId, {...})`.
-4. In `saveBatch`, add `group_id` to the INSERT.
+3. **Stop early on a campaign-wide error.** If a chunk's response contains one of the whole-campaign errors (see Design decision 3: invalid key, sender, template, funds, promo time), every later chunk would fail the same way, so `break` out of the loop. Save the remaining numbers as `FAILED` and return that error text to the UI (e.g. "Insufficient funds: 250 of 2000 sent"). Log one sample error response first to see its exact shape.
+4. After the loop, replace `messageHistoryRepo.save({...})` with `messageHistoryRepo.finishSending(campaignId, {...})`.
+5. In `saveBatch`, add `group_id` to the INSERT.
 
 ### Step 5: `dlrService.js`, the reusable DLR refresh
 A6 will call this on startup, so it can't live inside the IPC handler.
