@@ -6,6 +6,7 @@ import { registerUserHandlers } from "./controllers/registerUserHandlers.js";
 import { registerMessageHistoryHandlers } from "./controllers/messageHistoryHandler.js";
 
 import { intAdmin } from "./db/initAdmin.js";
+import { runDlrCatchup } from "./services/dlrCatchupService.js";
 import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { statsHandler } from "./controllers/statsHandler.js";
 import { settingHandler } from "./controllers/settingHandlers.js";
@@ -63,6 +64,11 @@ app.whenReady().then(async () => {
 
     // create app window
     createWindow();
+
+    // Runs in the background (no await) so the window opens immediately.
+    runDlrCatchup().catch((err) =>
+      console.error("[DLR catch-up] failed:", err.message),
+    );
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
