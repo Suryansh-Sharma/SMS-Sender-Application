@@ -166,4 +166,19 @@ export const messageHistoryRepo = {
       )
       .all(`-${days} days`);
   },
+
+  getAllWithCounts: () => {
+    return db
+      .prepare(
+        `SELECT m.*,
+        (SELECT COUNT(*) FROM delivery_detail d
+          WHERE d.campaign_id = m.campaign_id) AS detail_count,
+        (SELECT COUNT(*) FROM delivery_detail d
+          WHERE d.campaign_id = m.campaign_id
+            AND d.status IN ('PENDING', 'AWAITED-DLR')) AS pending_count
+      FROM message_history m
+      ORDER BY m.sent_on DESC`,
+      )
+      .all();
+  },
 };

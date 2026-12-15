@@ -1,4 +1,5 @@
 import {
+  DownloadOutlined,
   MessageOutlined,
   SyncOutlined,
   TeamOutlined,
@@ -38,6 +39,8 @@ const MessageHistoryPage = () => {
   const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("DESC");
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [selected, setSelected] = useState<MessageHistory | null>(null);
+  // "ALL" or a campaign ID while its CSV is being saved.
+  const [exportingId, setExportingId] = useState<string | null>(null);
 
   const fetchData = async (showLoading = true) => {
     try {
@@ -85,6 +88,22 @@ const MessageHistoryPage = () => {
       }
     } finally {
       setRefreshingId(null);
+    }
+  };
+
+  const handleExport = async (campaignId?: string) => {
+    setExportingId(campaignId ?? "ALL");
+    try {
+      const res = campaignId
+        ? await window.api.exportCampaignDetail(campaignId)
+        : await window.api.exportAllCampaigns();
+      if (res.success) {
+        message.success(`Saved to ${res.filePath}`);
+      } else if (!res.canceled) {
+        message.error(res.message ?? "Failed to export CSV.");
+      }
+    } finally {
+      setExportingId(null);
     }
   };
 
@@ -235,6 +254,15 @@ const MessageHistoryPage = () => {
               onClick={() => setSelected(record)}
             />
           </Tooltip>
+          <Tooltip title="Export recipients as CSV">
+            <Button
+              aria-label="Export recipients as CSV"
+              icon={<DownloadOutlined />}
+              loading={exportingId === record.campaign_id}
+              disabled={record.detail_count === 0 || exportingId !== null}
+              onClick={() => handleExport(record.campaign_id)}
+            />
+          </Tooltip>
         </Space>
       ),
     },
@@ -332,6 +360,16 @@ const MessageHistoryPage = () => {
               style={{ width: 180 }}
             />
           </Space>
+
+          <Button
+            size="large"
+            icon={<DownloadOutlined />}
+            loading={exportingId === "ALL"}
+            disabled={exportingId !== null || !result?.pagination.total}
+            onClick={() => handleExport()}
+          >
+            Export All
+          </Button>
         </div>
 
         {/* Table */}
