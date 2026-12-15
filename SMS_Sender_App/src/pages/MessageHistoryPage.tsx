@@ -1,4 +1,9 @@
-import { MessageOutlined, SyncOutlined } from "@ant-design/icons";
+import {
+  DownloadOutlined,
+  MessageOutlined,
+  SyncOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
 import {
   Button,
   Card,
@@ -14,10 +19,12 @@ import {
   message,
 } from "antd";
 import { useEffect, useState } from "react";
+import { DeliveryDetailDrawer } from "../component/DeliveryDetailDrawer";
 import { LoadingComponent } from "../component/LoadingComponent";
 import { messageHistoryApi } from "../service/MessageApiService";
 import type { PaginationResponse } from "../types/common";
 import type { MessageHistory } from "../types/messageHistory";
+import { formatUtcAsIst } from "../utils/date";
 
 const { Title, Text } = Typography;
 
@@ -31,10 +38,13 @@ const MessageHistoryPage = () => {
 
   const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("DESC");
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<MessageHistory | null>(null);
+  // "ALL" or a campaign ID while its CSV is being saved.
+  const [exportingId, setExportingId] = useState<string | null>(null);
 
-  const fetchData = async () => {
+  const fetchData = async (showLoading = true) => {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
 
       const res = await messageHistoryApi.getHistory(
         page,
@@ -54,17 +64,25 @@ const MessageHistoryPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, sortOrder]);
 
+  // Interrupted campaigns have no group ID of their own, but their rows do.
+  const canRefresh = (record: MessageHistory) =>
+    record.dlr_final !== 1 &&
+    record.status !== "SENDING" &&
+    (record.springedge_group_id !== null || record.detail_count > 0);
+
   const handleRefreshDelivery = async (record: MessageHistory) => {
-    if (!record.springedge_group_id) return;
     setRefreshingId(record.campaign_id);
     try {
       const res = await window.api.getDeliveryReport({
         groupId: record.springedge_group_id,
         campaignId: record.campaign_id,
       });
-      if (res.success) {
-        message.success(`Delivered: ${res.data?.deliveredCount ?? 0}`);
-        fetchData();
+      if (res.success && res.data) {
+        const { delivered, pending, failed } = res.data;
+        message.success(
+          `Delivered: ${delivered}, Pending: ${pending}, Failed: ${failed}`,
+        );
+        await fetchData(false);
       } else {
         message.error(res.message ?? "Failed to fetch delivery report.");
       }
@@ -73,11 +91,36 @@ const MessageHistoryPage = () => {
     }
   };
 
+  const handleExport = async (campaignId?: string) => {
+    setExportingId(campaignId ?? "ALL");
+    try {
+      const res = campaignId
+        ? await window.api.exportCampaignDetail(campaignId)
+        : await window.api.exportAllCampaigns();
+      if (res.success) {
+        message.success(`Saved to ${res.filePath}`);
+      } else if (!res.canceled) {
+        message.error(res.message ?? "Failed to export CSV.");
+      }
+    } finally {
+      setExportingId(null);
+    }
+  };
+
   const statusColor: Record<string, string> = {
     SENT: "green",
     PARTIAL: "orange",
     FAILED: "red",
+    SENDING: "blue",
+    INTERRUPTED: "volcano",
   };
+
+  // failed_count only covers numbers rejected while sending; with recipient
+  // rows we can also count the ones the delivery report says failed.
+  const getFailed = (record: MessageHistory) =>
+    record.detail_count > 0
+      ? record.detail_count - record.delivered_count - record.pending_count
+      : record.failed_count;
 
   const columns = [
     {
@@ -102,6 +145,7 @@ const MessageHistoryPage = () => {
       title: "Message",
       dataIndex: "message",
       key: "message",
+      width: 240,
       ellipsis: true,
       render: (value: string) => <Text style={{ maxWidth: 350 }}>{value}</Text>,
     },
@@ -115,12 +159,52 @@ const MessageHistoryPage = () => {
     },
 
     {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      render: (value: string) => <Tag color={statusColor[value]}>{value}</Tag>,
+    },
+
+    {
+      title: "Delivered",
+      key: "delivered",
+      render: (_: unknown, record: MessageHistory) => (
+        <Text strong>
+          {record.delivered_count} / {record.total_recipients}
+        </Text>
+      ),
+    },
+
+    {
+      title: "Pending",
+      key: "pending",
+      render: (_: unknown, record: MessageHistory) =>
+        record.detail_count > 0 ? record.pending_count : "—",
+    },
+
+    {
       title: "Failed",
-      dataIndex: "failed_count",
       key: "failedCount",
+      render: (_: unknown, record: MessageHistory) => {
+        const failed = getFailed(record);
+        return (
+          <Tag
+            color={failed > 0 ? "red" : "green"}
+            style={{ borderRadius: 999 }}
+          >
+            {failed}
+          </Tag>
+        );
+      },
+    },
+
+    {
+      title: "Report",
+      dataIndex: "dlr_final",
+      key: "dlrFinal",
       render: (value: number) => (
-        <Tag color={value > 0 ? "red" : "green"} style={{ borderRadius: 999 }}>
-          {value}
+        <Tag color={value === 1 ? "green" : "gold"}>
+          {value === 1 ? "Final" : "Pending"}
         </Tag>
       ),
     },
@@ -142,10 +226,45 @@ const MessageHistoryPage = () => {
       title: "Sent On",
       dataIndex: "sent_on",
       key: "sentOn",
-      render: (value: string) =>
-        new Date(value.replace(" ", "T") + "Z").toLocaleString("en-IN", {
-          timeZone: "Asia/Kolkata",
-        }),
+      render: (value: string) => formatUtcAsIst(value),
+    },
+
+    {
+      title: "Actions",
+      key: "actions",
+      render: (_: unknown, record: MessageHistory) => (
+        <Space>
+          <Tooltip title="Refresh delivery report">
+            <Button
+              aria-label="Refresh delivery report"
+              icon={<SyncOutlined />}
+              loading={refreshingId === record.campaign_id}
+              disabled={
+                !canRefresh(record) ||
+                (refreshingId !== null && refreshingId !== record.campaign_id)
+              }
+              onClick={() => handleRefreshDelivery(record)}
+            />
+          </Tooltip>
+          <Tooltip title="View recipients">
+            <Button
+              aria-label="View recipients"
+              icon={<TeamOutlined />}
+              disabled={record.detail_count === 0}
+              onClick={() => setSelected(record)}
+            />
+          </Tooltip>
+          <Tooltip title="Export recipients as CSV">
+            <Button
+              aria-label="Export recipients as CSV"
+              icon={<DownloadOutlined />}
+              loading={exportingId === record.campaign_id}
+              disabled={record.detail_count === 0 || exportingId !== null}
+              onClick={() => handleExport(record.campaign_id)}
+            />
+          </Tooltip>
+        </Space>
+      ),
     },
   ];
 
@@ -241,6 +360,16 @@ const MessageHistoryPage = () => {
               style={{ width: 180 }}
             />
           </Space>
+
+          <Button
+            size="large"
+            icon={<DownloadOutlined />}
+            loading={exportingId === "ALL"}
+            disabled={exportingId !== null || !result?.pagination.total}
+            onClick={() => handleExport()}
+          >
+            Export All
+          </Button>
         </div>
 
         {/* Table */}
@@ -248,6 +377,7 @@ const MessageHistoryPage = () => {
           rowKey="id"
           columns={columns}
           dataSource={result?.data}
+          scroll={{ x: 1500 }}
           pagination={{
             current: page,
             pageSize: 10,
@@ -257,6 +387,11 @@ const MessageHistoryPage = () => {
           }}
         />
       </Card>
+
+      <DeliveryDetailDrawer
+        campaign={selected}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 };

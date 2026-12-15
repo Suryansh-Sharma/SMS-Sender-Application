@@ -40,12 +40,35 @@ contextBridge.exposeInMainWorld("api", {
 
   getTopCommunicationCategory: () =>
     ipcRenderer.invoke("stats:getTopCommunicationCategory"),
+
   saveApplicationSetting: (payload) =>
     ipcRenderer.invoke("setting:saveSetting", payload),
+
   getApplicationSetting: () => ipcRenderer.invoke("settings:getSettings"),
+
+  saveTelegramSetting: (payload) =>
+    ipcRenderer.invoke("setting:saveTelegram", payload),
+
+  testTelegramConnection: (payload) =>
+    ipcRenderer.invoke("telegram:testConnection", payload),
+
   getCurrentSmsCredit: () => ipcRenderer.invoke("sms:getCurrentCredit"),
+
   sendSms: (payload) => ipcRenderer.invoke("sms:sendMessage", payload),
-  onSmsProgress: (callback) => ipcRenderer.on("sms:progress", (_, data) => callback(data)),
+
+  onSmsProgress: (callback) =>
+    ipcRenderer.on("sms:progress", (_, data) => callback(data)),
+
   offSmsProgress: () => ipcRenderer.removeAllListeners("sms:progress"),
-  getDeliveryReport: (payload) => ipcRenderer.invoke("sms:getDeliveryReport", payload),
+
+  getDeliveryReport: (payload) =>
+    ipcRenderer.invoke("sms:getDeliveryReport", payload),
+
+  getDeliveryDetail: (campaignId) =>
+    ipcRenderer.invoke("delivery:getByCampaign", { campaignId }),
+
+  exportAllCampaigns: () => ipcRenderer.invoke("report:exportAllCampaigns"),
+
+  exportCampaignDetail: (campaignId) =>
+    ipcRenderer.invoke("report:exportCampaignDetail", { campaignId }),
 });

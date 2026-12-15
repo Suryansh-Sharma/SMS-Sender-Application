@@ -6,9 +6,12 @@ import { registerUserHandlers } from "./controllers/registerUserHandlers.js";
 import { registerMessageHistoryHandlers } from "./controllers/messageHistoryHandler.js";
 
 import { intAdmin } from "./db/initAdmin.js";
+import { runDlrCatchup } from "./services/dlrCatchupService.js";
+import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { statsHandler } from "./controllers/statsHandler.js";
 import { settingHandler } from "./controllers/settingHandlers.js";
 import { smsHandler } from "./controllers/smsHandler.js";
+import { reportHandler } from "./controllers/reportHandler.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,15 +48,27 @@ app.whenReady().then(async () => {
     // init default admin
     await intAdmin();
 
+    // Campaigns still SENDING were cut off by a close or crash.
+    const interrupted = messageHistoryRepo.markInterrupted();
+    if (interrupted > 0) {
+      console.log(`Marked ${interrupted} campaign(s) as INTERRUPTED`);
+    }
+
     // register IPC handlers
     registerUserHandlers();
     registerMessageHistoryHandlers();
     statsHandler();
     settingHandler();
     smsHandler();
+    reportHandler();
 
     // create app window
     createWindow();
+
+    // Runs in the background (no await) so the window opens immediately.
+    runDlrCatchup().catch((err) =>
+      console.error("[DLR catch-up] failed:", err.message),
+    );
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {

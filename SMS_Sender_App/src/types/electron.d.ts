@@ -1,4 +1,9 @@
-import { AppSettingPayload } from "./appSetting";
+import type {
+  AppSettingPayload,
+  SimpleResult,
+  TelegramSettingPayload,
+  TelegramTestPayload,
+} from "./appSetting";
 import type {
   CreateUserPayload,
   CreateUserResponse,
@@ -12,7 +17,7 @@ import type {
 
 import type { PaginationResponse } from "./common";
 
-import type { MessageHistory } from "./messageHistory";
+import type { DeliveryDetail, MessageHistory } from "./messageHistory";
 
 import type {
   DashboardStatsResponse,
@@ -29,6 +34,13 @@ import type {
 } from "./stats";
 
 export {};
+
+type ExportResult = {
+  success: boolean;
+  canceled?: boolean;
+  filePath?: string;
+  message?: string;
+};
 
 declare global {
   interface Window {
@@ -97,7 +109,17 @@ declare global {
         payload: AppSettingPayload,
       ) => Promise<AppSettingApiResponse>;
       getApplicationSetting: () => Promise<AppSettingApiResponse>;
-      getCurrentSmsCredit: () => Promise<{ success: boolean; data?: number; message?: string }>;
+      saveTelegramSetting: (
+        payload: TelegramSettingPayload,
+      ) => Promise<SimpleResult>;
+      testTelegramConnection: (
+        payload: TelegramTestPayload,
+      ) => Promise<SimpleResult>;
+      getCurrentSmsCredit: () => Promise<{
+        success: boolean;
+        data?: number;
+        message?: string;
+      }>;
       sendSms: (payload: {
         recipients: string[];
         message: string;
@@ -115,13 +137,34 @@ declare global {
           campaignStatus: "SENT" | "PARTIAL" | "FAILED";
         };
       }>;
-      onSmsProgress: (callback: (data: { sent: number; total: number; successCount: number; failedCount: number }) => void) => void;
+      onSmsProgress: (
+        callback: (data: {
+          sent: number;
+          total: number;
+          successCount: number;
+          failedCount: number;
+        }) => void,
+      ) => void;
       offSmsProgress: () => void;
-      getDeliveryReport: (payload: { groupId: string; campaignId: string }) => Promise<{
+      getDeliveryReport: (payload: {
+        groupId: string | null;
+        campaignId: string;
+      }) => Promise<{
         success: boolean;
-        data?: { deliveredCount: number };
+        data?: {
+          deliveredCount: number;
+          total: number;
+          delivered: number;
+          pending: number;
+          failed: number;
+        };
         message?: string;
       }>;
+      getDeliveryDetail: (campaignId: string) => Promise<DeliveryDetail[]>;
+
+      // Reports
+      exportAllCampaigns: () => Promise<ExportResult>;
+      exportCampaignDetail: (campaignId: string) => Promise<ExportResult>;
     };
   }
 }
