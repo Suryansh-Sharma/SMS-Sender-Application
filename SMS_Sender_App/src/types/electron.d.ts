@@ -30,6 +30,13 @@ import type {
 
 export {};
 
+type ExportResult = {
+  success: boolean;
+  canceled?: boolean;
+  filePath?: string;
+  message?: string;
+};
+
 declare global {
   interface Window {
     api: {
@@ -143,6 +150,10 @@ declare global {
         message?: string;
       }>;
       getDeliveryDetail: (campaignId: string) => Promise<DeliveryDetail[]>;
+
+      // Reports
+      exportAllCampaigns: () => Promise<ExportResult>;
+      exportCampaignDetail: (campaignId: string) => Promise<ExportResult>;
     };
   }
 }

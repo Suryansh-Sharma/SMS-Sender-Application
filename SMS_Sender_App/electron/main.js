@@ -10,6 +10,7 @@ import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { statsHandler } from "./controllers/statsHandler.js";
 import { settingHandler } from "./controllers/settingHandlers.js";
 import { smsHandler } from "./controllers/smsHandler.js";
+import { reportHandler } from "./controllers/reportHandler.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,6 +59,7 @@ app.whenReady().then(async () => {
     statsHandler();
     settingHandler();
     smsHandler();
+    reportHandler();
 
     // create app window
     createWindow();

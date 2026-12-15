@@ -60,4 +60,9 @@ contextBridge.exposeInMainWorld("api", {
 
   getDeliveryDetail: (campaignId) =>
     ipcRenderer.invoke("delivery:getByCampaign", { campaignId }),
+
+  exportAllCampaigns: () => ipcRenderer.invoke("report:exportAllCampaigns"),
+
+  exportCampaignDetail: (campaignId) =>
+    ipcRenderer.invoke("report:exportCampaignDetail", { campaignId }),
 });
