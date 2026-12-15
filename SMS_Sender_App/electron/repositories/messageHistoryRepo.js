@@ -160,8 +160,14 @@ export const messageHistoryRepo = {
       .prepare(
         `SELECT * FROM message_history
     WHERE dlr_final = 0
-      AND springedge_group_id IS NOT NULL
-      AND sent_on >= datetime('now', ?)
+  AND status != 'SENDING'
+  AND sent_on >= datetime('now', ?)
+  AND (
+    springedge_group_id IS NOT NULL
+    OR EXISTS (SELECT 1 FROM delivery_detail d
+               WHERE d.campaign_id = message_history.campaign_id
+                 AND d.group_id IS NOT NULL)
+  )
     ORDER BY sent_on`,
       )
       .all(`-${days} days`);
