@@ -71,12 +71,51 @@ export const settingRepo = {
         settingsLastUpdatedBy,
       );
   },
+  // botToken: a new token to encrypt and save, or null to keep the saved one.
+  saveTelegramSettings: ({ botToken, chatId, enabled, updatedBy }) => {
+    let encryptedToken = null;
+    if (botToken) {
+      if (!safeStorage.isEncryptionAvailable()) {
+        throw new Error("OS encryption is not available on this system.");
+      }
+      encryptedToken = safeStorage.encryptString(botToken).toString("base64");
+    }
+
+    const result = db
+      .prepare(
+        `
+        UPDATE app_setting SET
+          telegramBotToken = COALESCE(@encryptedToken, telegramBotToken),
+          telegramChatId = @chatId,
+          telegramEnabled = @enabled,
+          settingsLastUpdatedOn = CURRENT_TIMESTAMP,
+          settingsLastUpdatedBy = @updatedBy
+        WHERE id = 1
+      `,
+      )
+      .run({
+        encryptedToken,
+        chatId: chatId ?? null,
+        enabled: enabled ? 1 : 0,
+        updatedBy: updatedBy ?? null,
+      });
+
+    if (result.changes === 0) {
+      throw new Error("Save the SMS settings first.");
+    }
+    return result;
+  },
+
   getSettings: () => {
     const row = db.prepare(`SELECT * FROM app_setting WHERE id=1`).get();
     if (!row) return null;
     if (row.smsApiKey) {
       const buffer = Buffer.from(row.smsApiKey, "base64");
       row.smsApiKey = safeStorage.decryptString(buffer);
+    }
+    if (row.telegramBotToken) {
+      const buffer = Buffer.from(row.telegramBotToken, "base64");
+      row.telegramBotToken = safeStorage.decryptString(buffer);
     }
     return row;
   },

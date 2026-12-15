@@ -16,7 +16,7 @@ export const settingHandler = () => {
   });
   ipcMain.handle("settings:getSettings", async () => {
     try {
-      const setting = settingService.getSetting();
+      const setting = settingService.getSettingForUi();
       return {
         success: true,
         data: setting,
@@ -26,6 +26,35 @@ export const settingHandler = () => {
         success: false,
         message:
           error instanceof Error ? error.message : "Unable to fetch settings.",
+      };
+    }
+  });
+
+  ipcMain.handle("setting:saveTelegram", async (_, payload) => {
+    try {
+      settingService.saveTelegramSetting(payload);
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to save Telegram settings.",
+      };
+    }
+  });
+
+  ipcMain.handle("telegram:testConnection", async (_, payload) => {
+    try {
+      await settingService.testTelegram(payload);
+      return { success: true };
+    } catch (error) {
+      console.error("[Telegram] test failed:", error?.message);
+      return {
+        success: false,
+        message:
+          error instanceof Error ? error.message : "Telegram test failed.",
       };
     }
   });

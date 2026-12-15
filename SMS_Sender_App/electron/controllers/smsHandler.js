@@ -4,6 +4,7 @@ import { messageHistoryRepo } from "../repositories/messageHistoryRepo.js";
 import { httpGet, httpPost, withRetry } from "../utils/http.js";
 import { dlrService } from "../services/dlrService.js";
 import { deliveryDetailRepo } from "../repositories/deliveryDetailRepo.js";
+import { telegramService } from "../services/telegramService.js";
 
 export const smsHandler = () => {
   const FATAL_ERRORS = [
@@ -207,6 +208,28 @@ export const smsHandler = () => {
 
         // Nothing was accepted, so there is no delivery report to wait for.
         if (successCount === 0) messageHistoryRepo.markDlrFinal(campaignId);
+
+        if (
+          setting.telegramEnabled &&
+          setting.telegramBotToken &&
+          setting.telegramChatId
+        ) {
+          try {
+            await telegramService.sendCampaignReport(setting, {
+              campaign_id: campaignId,
+              category,
+              message,
+              sent_by: sentBy,
+              total_recipients: total,
+              total_token_used: successCount,
+              failed_count: failedCount,
+              status: campaignStatus,
+              springedge_group_id: firstGroupId,
+            });
+          } catch (err) {
+            console.error("[Telegram] report failed:", err.message);
+          }
+        }
 
         if (fatalError) {
           return {

@@ -46,6 +46,12 @@ contextBridge.exposeInMainWorld("api", {
 
   getApplicationSetting: () => ipcRenderer.invoke("settings:getSettings"),
 
+  saveTelegramSetting: (payload) =>
+    ipcRenderer.invoke("setting:saveTelegram", payload),
+
+  testTelegramConnection: (payload) =>
+    ipcRenderer.invoke("telegram:testConnection", payload),
+
   getCurrentSmsCredit: () => ipcRenderer.invoke("sms:getCurrentCredit"),
 
   sendSms: (payload) => ipcRenderer.invoke("sms:sendMessage", payload),

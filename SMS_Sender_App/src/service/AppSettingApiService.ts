@@ -1,6 +1,8 @@
 import type {
   AppSettingApiResponse,
   AppSettingPayload,
+  TelegramSettingPayload,
+  TelegramTestPayload,
   ValidatedSettingResponse,
 } from "../types/appSetting";
 
@@ -13,6 +15,18 @@ export const AppSettingApiService = {
     }
 
     return res.data;
+  },
+  saveTelegramSetting: async (payload: TelegramSettingPayload) => {
+    const res = await window.api.saveTelegramSetting(payload);
+    if (!res.success) {
+      throw new Error(res.message || "Unable to save Telegram settings.");
+    }
+  },
+  testTelegramConnection: async (payload: TelegramTestPayload) => {
+    const res = await window.api.testTelegramConnection(payload);
+    if (!res.success) {
+      throw new Error(res.message || "Telegram test failed.");
+    }
   },
   getApplicationSetting: async (): Promise<AppSettingApiResponse> => {
     return await window.api.getApplicationSetting();
