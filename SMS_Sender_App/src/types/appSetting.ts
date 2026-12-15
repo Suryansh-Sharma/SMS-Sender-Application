@@ -17,6 +17,10 @@ export type AppSettingResponse = {
   appInstalledOn: string | null;
   settingsLastUpdatedOn: string | null;
   settingsLastUpdatedBy: string | null;
+  telegramChatId: string | null;
+  telegramEnabled: number;
+  /** The token itself never reaches the renderer. */
+  telegramBotTokenSet: boolean;
 };
 export type AppSettingPayload = {
   smsApiKey: string;
@@ -30,6 +34,22 @@ export type AppSettingPayload = {
   appVersion?: string;
   settingsLastUpdatedBy?: string;
 };
+
+export type TelegramSettingPayload = {
+  /** Empty keeps the saved token. */
+  botToken?: string;
+  chatId?: string;
+  enabled: boolean;
+  updatedBy?: string;
+};
+
+export type TelegramTestPayload = {
+  /** Empty tests with the saved token. */
+  botToken?: string;
+  chatId?: string;
+};
+
+export type SimpleResult = { success: boolean; message?: string };
 
 export type ValidatedSettingResponse = {
   smsApiKey?: string;

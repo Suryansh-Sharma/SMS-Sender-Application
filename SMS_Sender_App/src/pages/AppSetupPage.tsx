@@ -19,13 +19,20 @@ import {
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/useAuth";
 import { AppSettingApiService } from "../service/AppSettingApiService";
-import type { AppSettingPayload } from "../types/appSetting";
+import type {
+  AppSettingPayload,
+  AppSettingResponse,
+} from "../types/appSetting";
+import TelegramSettingsCard from "../component/TelegramSettingsCard";
 
 function AppSetupPage() {
   const { user, logout } = useAuth();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [isUpdate, setIsUpdate] = useState(false);
+  const [savedSetting, setSavedSetting] = useState<AppSettingResponse | null>(
+    null,
+  );
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -49,6 +56,7 @@ function AppSetupPage() {
           });
           const hasExisting = !!(d.smsApiKey || d.senderId || d.orgName);
           setIsUpdate(hasExisting);
+          setSavedSetting(d);
         }
       })
       .catch(() => {})
@@ -310,6 +318,11 @@ function AppSetupPage() {
             </div>
           </Form>
         </Card>
+
+        {/* Telegram needs the settings row, so it appears after the first save. */}
+        {isUpdate && savedSetting && (
+          <TelegramSettingsCard setting={savedSetting} updatedBy={user?.name} />
+        )}
       </div>
     </div>
   );

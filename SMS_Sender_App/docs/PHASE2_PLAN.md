@@ -855,6 +855,11 @@ export const verifyPassword = (plain, stored) => {
 2. `user:login` success → `setUser(user)`. Add a `user:logout` IPC that clears it, and call it from `AuthContext.logout`.
 3. Helper: `export const requireAdmin = () => { if (getUser()?.role !== "ADMIN") throw new Error("Not allowed"); };`, called at the top of the admin-only handlers: create user, reset password, save settings (except during first setup when no settings exist yet), Telegram settings, backup/restore.
 4. Because the session lives in memory, restarting the app logs the user out. That's correct; `AuthContext` should stop restoring the user from `localStorage` (or re-validate it with the main process on start).
+5. **Stop sending the SMS API key to the renderer.** `settings:getSettings` still returns `smsApiKey` in plain text because `AppSettingApiService.getValidatedSmsConfig` and `AuthContext` read it. Do what A5 did for the Telegram token:
+   - in `settingService`, strip `smsApiKey` and return `smsApiKeySet: boolean` instead
+   - `AuthContext`: check `smsApiKeySet` instead of `smsApiKey`
+   - `getValidatedSmsConfig`: check `smsApiKeySet`; the send handler already reads the key in the main process
+   - `AppSetupPage`: leave the API key field empty with a "saved, leave empty to keep it" hint, and in `settingRepo.saveSettings` keep the old key when the field is empty (`COALESCE`, as in `saveTelegramSettings`)
 
 ## C7: Auto-update
 

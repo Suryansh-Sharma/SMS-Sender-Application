@@ -1,4 +1,9 @@
-import { AppSettingPayload } from "./appSetting";
+import type {
+  AppSettingPayload,
+  SimpleResult,
+  TelegramSettingPayload,
+  TelegramTestPayload,
+} from "./appSetting";
 import type {
   CreateUserPayload,
   CreateUserResponse,
@@ -104,6 +109,12 @@ declare global {
         payload: AppSettingPayload,
       ) => Promise<AppSettingApiResponse>;
       getApplicationSetting: () => Promise<AppSettingApiResponse>;
+      saveTelegramSetting: (
+        payload: TelegramSettingPayload,
+      ) => Promise<SimpleResult>;
+      testTelegramConnection: (
+        payload: TelegramTestPayload,
+      ) => Promise<SimpleResult>;
       getCurrentSmsCredit: () => Promise<{
         success: boolean;
         data?: number;
