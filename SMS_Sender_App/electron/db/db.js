@@ -2,8 +2,9 @@ import Database from "better-sqlite3";
 import { app } from "electron";
 import path from "path";
 
-const dbPath = path.join(app.getPath("userData"), "app.db");
+export const dbPath = path.join(app.getPath("userData"), "app.db");
 export const db = new Database(dbPath);
+db.pragma("journal_mode = WAL");
 
 console.log("DB Path:", dbPath);
 

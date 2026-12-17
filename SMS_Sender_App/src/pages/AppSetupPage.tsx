@@ -24,6 +24,7 @@ import type {
   AppSettingResponse,
 } from "../types/appSetting";
 import TelegramSettingsCard from "../component/TelegramSettingsCard";
+import BackupRestoreCard from "../component/BackupRestoreCard";
 
 function AppSetupPage() {
   const { user, logout } = useAuth();
@@ -323,6 +324,8 @@ function AppSetupPage() {
         {isUpdate && savedSetting && (
           <TelegramSettingsCard setting={savedSetting} updatedBy={user?.name} />
         )}
+
+        {isUpdate && <BackupRestoreCard />}
       </div>
     </div>
   );
