@@ -2,6 +2,7 @@ import {
   CodeOutlined,
   DatabaseOutlined,
   DesktopOutlined,
+  FileTextOutlined,
   GithubOutlined,
   InfoCircleOutlined,
   MailOutlined,
@@ -12,7 +13,8 @@ import {
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Badge, Card, Divider, Tag, Timeline } from "antd";
+import { Badge, Button, Card, Divider, Tag, Timeline, message } from "antd";
+import { useState } from "react";
 
 const TECH_STACK = [
   { name: "Electron", desc: "Cross-platform desktop shell" },
@@ -173,6 +175,24 @@ function SectionHeading({ title, sub }: { title: string; sub: string }) {
 }
 
 export default function AboutPage() {
+  const [openingLogs, setOpeningLogs] = useState(false);
+
+  const handleOpenLogFolder = async () => {
+    setOpeningLogs(true);
+    try {
+      const res = await window.api.openLogFolder();
+      if (!res.success) {
+        throw new Error(res.message || "Could not open log folder.");
+      }
+    } catch (err) {
+      message.error(
+        err instanceof Error ? err.message : "Could not open log folder.",
+      );
+    } finally {
+      setOpeningLogs(false);
+    }
+  };
+
   return (
     <div
       style={{
@@ -464,6 +484,23 @@ export default function AboutPage() {
               </div>
             </Card>
           ))}
+        </div>
+
+        <div style={{ marginTop: 16 }}>
+          <Button
+            icon={<FileTextOutlined />}
+            loading={openingLogs}
+            onClick={handleOpenLogFolder}
+            size="large"
+            style={{ borderRadius: 12 }}
+          >
+            Open log folder
+          </Button>
+          <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 8 }}>
+            Diagnostic logs are stored as <code>main.log</code> on this PC
+            (rotated at 5&nbsp;MB). API keys and bot tokens are never written
+            there.
+          </div>
         </div>
       </section>
 

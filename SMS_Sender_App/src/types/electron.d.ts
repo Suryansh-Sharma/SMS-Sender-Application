@@ -170,6 +170,9 @@ declare global {
       backupNow: () => Promise<ExportResult>;
       restoreDatabase: () => Promise<ExportResult>;
       openBackupsFolder: () => Promise<SimpleResult>;
+
+      // Logs
+      openLogFolder: () => Promise<SimpleResult>;
     };
   }
 }

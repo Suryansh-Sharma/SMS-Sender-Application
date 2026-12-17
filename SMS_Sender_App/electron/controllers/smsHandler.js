@@ -124,22 +124,22 @@ export const smsHandler = () => {
               payload,
             );
 
-            console.log("[SMS] API raw response:", body);
-
             let parsed = null;
             try {
               parsed = JSON.parse(body);
             } catch {
+              // Never log the raw body — it may include provider payloads.
               console.error("[SMS] Non-JSON response");
             }
-
-            console.log("[SMS] Parsed response:", parsed);
 
             if (parsed?.status === "AWAITED-DLR") {
               const groupId = String(parsed.groupID);
               const ids = String(parsed.MessageIDs ?? "")
                 .split(",")
                 .map((s) => s.trim());
+              console.log(
+                `[SMS] chunk ok status=${parsed.status} group=${groupId} ids=${ids.length}`,
+              );
               rows = chunk.map((recipient, idx) => ({
                 recipient,
                 group_id: groupId,
@@ -149,7 +149,10 @@ export const smsHandler = () => {
               successCount += chunk.length;
               firstGroupId ??= groupId;
             } else {
-              console.error("[SMS] Unexpected status:", parsed?.status, parsed);
+              console.error(
+                "[SMS] Unexpected status:",
+                parsed?.status ?? "(none)",
+              );
               rows = failedRows(chunk);
               failedCount += chunk.length;
               const errText = parsed?.error ?? body;
@@ -159,7 +162,10 @@ export const smsHandler = () => {
               }
             }
           } catch (err) {
-            console.error("[SMS] Request error:", err);
+            console.error(
+              "[SMS] Request error:",
+              err instanceof Error ? err.message : err,
+            );
             rows = failedRows(chunk);
             failedCount += chunk.length;
             const errText = err.body ?? err.message;

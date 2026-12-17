@@ -1,3 +1,6 @@
+// First import: routes console.* to %APPDATA%/<app>/logs/main.log
+import log from "./logger.js";
+
 import { app, BrowserWindow } from "electron";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -12,12 +15,21 @@ import { settingHandler } from "./controllers/settingHandlers.js";
 import { smsHandler } from "./controllers/smsHandler.js";
 import { reportHandler } from "./controllers/reportHandler.js";
 import { backupHandler } from "./controllers/backupHandler.js";
+import { logHandler } from "./controllers/logHandler.js";
 import { runDailyBackup } from "./services/backupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 app.setName("SMS Sender Pro");
+
+process.on("uncaughtException", (err) => {
+  log.error("uncaughtException:", err);
+});
+
+process.on("unhandledRejection", (reason) => {
+  log.error("unhandledRejection:", reason);
+});
 
 let mainWindow = null;
 
@@ -63,6 +75,7 @@ app.whenReady().then(async () => {
     smsHandler();
     reportHandler();
     backupHandler();
+    logHandler();
 
     // create app window
     createWindow();
