@@ -75,4 +75,6 @@ contextBridge.exposeInMainWorld("api", {
   backupNow: () => ipcRenderer.invoke("backup:backupNow"),
   restoreDatabase: () => ipcRenderer.invoke("backup:restore"),
   openBackupsFolder: () => ipcRenderer.invoke("backup:openFolder"),
+
+  openLogFolder: () => ipcRenderer.invoke("logs:openFolder"),
 });
