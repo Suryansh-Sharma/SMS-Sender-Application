@@ -11,6 +11,8 @@ import { statsHandler } from "./controllers/statsHandler.js";
 import { settingHandler } from "./controllers/settingHandlers.js";
 import { smsHandler } from "./controllers/smsHandler.js";
 import { reportHandler } from "./controllers/reportHandler.js";
+import { backupHandler } from "./controllers/backupHandler.js";
+import { runDailyBackup } from "./services/backupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,9 +62,15 @@ app.whenReady().then(async () => {
     settingHandler();
     smsHandler();
     reportHandler();
+    backupHandler();
 
     // create app window
     createWindow();
+
+    // Fire-and-forget: once-per-day online backup (keeps last 7).
+    runDailyBackup().catch((err) =>
+      console.error("Daily backup failed:", err),
+    );
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {

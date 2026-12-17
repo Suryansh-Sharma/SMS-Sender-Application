@@ -165,6 +165,11 @@ declare global {
       // Reports
       exportAllCampaigns: () => Promise<ExportResult>;
       exportCampaignDetail: (campaignId: string) => Promise<ExportResult>;
+
+      // Backup / restore
+      backupNow: () => Promise<ExportResult>;
+      restoreDatabase: () => Promise<ExportResult>;
+      openBackupsFolder: () => Promise<SimpleResult>;
     };
   }
 }

@@ -71,4 +71,8 @@ contextBridge.exposeInMainWorld("api", {
 
   exportCampaignDetail: (campaignId) =>
     ipcRenderer.invoke("report:exportCampaignDetail", { campaignId }),
+
+  backupNow: () => ipcRenderer.invoke("backup:backupNow"),
+  restoreDatabase: () => ipcRenderer.invoke("backup:restore"),
+  openBackupsFolder: () => ipcRenderer.invoke("backup:openFolder"),
 });
