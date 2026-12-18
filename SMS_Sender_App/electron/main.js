@@ -1,8 +1,8 @@
 // First import: routes console.* to %APPDATA%/<app>/logs/main.log
 import log from "./logger.js";
 
-import { readFileSync } from "fs";
 import { app, BrowserWindow, dialog } from "electron";
+import { readFileSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { appHandler } from "./controllers/appHandler.js";
@@ -17,6 +17,7 @@ import { statsHandler } from "./controllers/statsHandler.js";
 import { intAdmin } from "./db/initAdmin.js";
 import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { runDailyBackup } from "./services/backupService.js";
+import { runDlrCatchup } from "./services/dlrCatchupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -100,6 +101,10 @@ app.whenReady().then(async () => {
 
     // Fire-and-forget: once-per-day online backup (keeps last 7).
     runDailyBackup().catch((err) => console.error("Daily backup failed:", err));
+    // Runs in the background (no await) so the window opens immediately.
+    runDlrCatchup().catch((err) =>
+      console.error("[DLR catch-up] failed:", err.message),
+    );
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
