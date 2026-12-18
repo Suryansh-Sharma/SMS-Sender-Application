@@ -5,17 +5,17 @@ import { app, BrowserWindow } from "electron";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import { registerUserHandlers } from "./controllers/registerUserHandlers.js";
-import { registerMessageHistoryHandlers } from "./controllers/messageHistoryHandler.js";
-
-import { intAdmin } from "./db/initAdmin.js";
-import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
-import { statsHandler } from "./controllers/statsHandler.js";
-import { settingHandler } from "./controllers/settingHandlers.js";
-import { smsHandler } from "./controllers/smsHandler.js";
-import { reportHandler } from "./controllers/reportHandler.js";
+import { dialog } from "electron";
 import { backupHandler } from "./controllers/backupHandler.js";
 import { logHandler } from "./controllers/logHandler.js";
+import { registerMessageHistoryHandlers } from "./controllers/messageHistoryHandler.js";
+import { registerUserHandlers } from "./controllers/registerUserHandlers.js";
+import { reportHandler } from "./controllers/reportHandler.js";
+import { settingHandler } from "./controllers/settingHandlers.js";
+import { isSending, smsHandler } from "./controllers/smsHandler.js";
+import { statsHandler } from "./controllers/statsHandler.js";
+import { intAdmin } from "./db/initAdmin.js";
+import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { runDailyBackup } from "./services/backupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,6 +46,20 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  mainWindow.on("close", (event) => {
+    if (!isSending) return;
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: "warning",
+      buttons: ["Keep sending", "Close anyway"],
+      defaultId: 0,
+      cancelId: 0,
+      message: "A campaign is still sending.",
+      detail:
+        "Closing now will stop it. Messages already sent will not be cancelled.",
+    });
+    if (choice === 0) event.preventDefault();
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {
@@ -81,9 +95,7 @@ app.whenReady().then(async () => {
     createWindow();
 
     // Fire-and-forget: once-per-day online backup (keeps last 7).
-    runDailyBackup().catch((err) =>
-      console.error("Daily backup failed:", err),
-    );
+    runDailyBackup().catch((err) => console.error("Daily backup failed:", err));
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
