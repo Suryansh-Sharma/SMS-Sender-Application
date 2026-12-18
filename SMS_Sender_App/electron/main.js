@@ -1,11 +1,11 @@
 // First import: routes console.* to %APPDATA%/<app>/logs/main.log
 import log from "./logger.js";
 
-import { app, BrowserWindow } from "electron";
+import { readFileSync } from "fs";
+import { app, BrowserWindow, dialog } from "electron";
 import path from "path";
 import { fileURLToPath } from "url";
-
-import { dialog } from "electron";
+import { appHandler } from "./controllers/appHandler.js";
 import { backupHandler } from "./controllers/backupHandler.js";
 import { logHandler } from "./controllers/logHandler.js";
 import { registerMessageHistoryHandlers } from "./controllers/messageHistoryHandler.js";
@@ -21,7 +21,10 @@ import { runDailyBackup } from "./services/backupService.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-app.setName("SMS Sender Pro");
+const { productName } = JSON.parse(
+  readFileSync(path.join(__dirname, "../package.json"), "utf8"),
+);
+app.setName(productName);
 
 process.on("uncaughtException", (err) => {
   log.error("uncaughtException:", err);
@@ -40,7 +43,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 700,
     autoHideMenuBar: true,
-    icon: path.join(__dirname, "../build/icon.ico"),
+    icon: path.join(__dirname, "../build/nps-bg-removed.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -90,6 +93,7 @@ app.whenReady().then(async () => {
     reportHandler();
     backupHandler();
     logHandler();
+    appHandler();
 
     // create app window
     createWindow();

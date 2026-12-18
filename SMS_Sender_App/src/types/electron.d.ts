@@ -173,6 +173,12 @@ declare global {
 
       // Logs
       openLogFolder: () => Promise<SimpleResult>;
+
+      getAppVersion: () => Promise<{
+        success: boolean;
+        data?: string;
+        message?: string;
+      }>;
     };
   }
 }

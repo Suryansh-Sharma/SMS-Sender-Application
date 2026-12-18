@@ -1,6 +1,6 @@
 # NPS Communication Manager
 
-Also called **"SMS Sender Pulse"**. It is a Windows desktop app that schools use to send bulk SMS (notices, alerts, reports, parent communication) through the **SpringEdge** SMS gateway.
+Windows desktop app that schools use to send bulk SMS (notices, alerts, reports, parent communication) through the **SpringEdge** SMS gateway. The window title, navbar, and About page all use the package `productName`.
 
 > Diagram version: [app-overview.excalidraw](app-overview.excalidraw)
 
@@ -9,7 +9,7 @@ Also called **"SMS Sender Pulse"**. It is a Windows desktop app that schools use
 | | |
 |---|---|
 | Product name | NPS Communication Manager |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | App ID | `com.nps.communicationmanager` |
 | Author | Suryansh Sharma |
 | Platform | Windows x64 (NSIS installer, desktop + start-menu shortcut) |
@@ -209,7 +209,7 @@ sequenceDiagram
 - Passwords are stored and compared in plain text. The default admin and default user passwords are hard-coded in `initAdmin.js` / `userRepo.js`.
 - The session is just the user object in `localStorage`. Role checks happen only in the React router, and IPC handlers don't verify the caller.
 - `src/data/Sms_Template.json` is git-ignored, so a fresh clone can't build without it.
-- The app uses three names: package "NPS Communication Manager", `app.setName("SMS Sender Pro")`, and navbar "SMS Sender Pulse".
-- `main.js` sets the window icon to `build/icon.ico`, but the repo only has `build/nps-bg-removed.ico`.
+- `app.setName` uses `productName` from `package.json` (`NPS Communication Manager`). That is also the `%APPDATA%` folder. A database created under the old name `SMS Sender Pro` is not opened automatically.
+- The window icon is `build/nps-bg-removed.ico`.
 - `App.tsx` calls `getCurrentSmsCredit()` in a `useEffect` with no dependency array, so it runs on every render.
 - The credit and delivery-report GET requests put the API key in the URL query string.
