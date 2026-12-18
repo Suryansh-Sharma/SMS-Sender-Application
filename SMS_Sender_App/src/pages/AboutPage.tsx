@@ -14,7 +14,9 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Badge, Button, Card, Divider, Tag, Timeline, message } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { APP_NAME } from "../constants/app";
+import { AppInfoApiService } from "../service/AppInfoApiService";
 
 const TECH_STACK = [
   { name: "Electron", desc: "Cross-platform desktop shell" },
@@ -145,15 +147,14 @@ const HOW_TO_USE = [
 ];
 
 const APP_INFO = [
-  { label: "Application Name", value: "SMS Sender Pulse" },
-  { label: "Version", value: "1.0.0" },
-  { label: "App ID", value: "com.smssenderpro.app" },
+  { label: "Application Name", value: APP_NAME },
+  { label: "App ID", value: "com.nps.communicationmanager" },
   { label: "Platform", value: "Electron (Windows / Linux)" },
   { label: "SMS Provider", value: "Spring Edge API" },
   { label: "Database", value: "SQLite (better-sqlite3)" },
   { label: "Build Tool", value: "Vite 8 + electron-builder" },
   { label: "License", value: "Private / Proprietary" },
-  { label: "Copyright", value: "© 2026 SMS Sender Pro" },
+  { label: "Copyright", value: `© 2026 ${APP_NAME}` },
 ];
 
 function SectionHeading({ title, sub }: { title: string; sub: string }) {
@@ -176,6 +177,13 @@ function SectionHeading({ title, sub }: { title: string; sub: string }) {
 
 export default function AboutPage() {
   const [openingLogs, setOpeningLogs] = useState(false);
+  const [version, setVersion] = useState("…");
+
+  useEffect(() => {
+    AppInfoApiService.getVersion()
+      .then(setVersion)
+      .catch(() => setVersion("unknown"));
+  }, []);
 
   const handleOpenLogFolder = async () => {
     setOpeningLogs(true);
@@ -218,7 +226,7 @@ export default function AboutPage() {
           }}
         >
           <span style={{ fontSize: 36, fontWeight: 800, color: "#fff" }}>
-            S
+            {APP_NAME.charAt(0)}
           </span>
         </div>
 
@@ -231,7 +239,7 @@ export default function AboutPage() {
             marginBottom: 8,
           }}
         >
-          SMS Sender Pulse
+          {APP_NAME}
         </div>
 
         <div
@@ -255,7 +263,7 @@ export default function AboutPage() {
             flexWrap: "wrap",
           }}
         >
-          <Badge count="v1.0.0" style={{ backgroundColor: "#7c3aed" }} />
+          <Badge count={`v${version}`} style={{ backgroundColor: "#7c3aed" }} />
           <Tag color="green">Stable</Tag>
           <Tag color="blue">Desktop App</Tag>
           <Tag color="purple">School Communication</Tag>
@@ -461,7 +469,11 @@ export default function AboutPage() {
             maxWidth: 760,
           }}
         >
-          {APP_INFO.map((item) => (
+          {[
+            APP_INFO[0],
+            { label: "Version", value: version },
+            ...APP_INFO.slice(1),
+          ].map((item) => (
             <Card
               key={item.label}
               size="small"
@@ -521,7 +533,7 @@ export default function AboutPage() {
           <GithubOutlined style={{ marginRight: 6 }} />
           GitHub
         </a>
-        SMS Sender Pulse — Built with React, Electron &amp; Tailwind CSS
+        {APP_NAME} — Built with React, Electron &amp; Tailwind CSS
         &nbsp;·&nbsp; © 2026 Suryansh Sharma
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { APP_NAME } from "../constants/app";
 import { useAuth } from "../context/useAuth";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -51,10 +52,9 @@ export default function Navbar() {
           ) : null}
           {/* Brand */}
           <div className="navbar__brand" style={{ cursor: "pointer" }}>
-            <div className="navbar__brand-icon">S</div>
+            <div className="navbar__brand-icon">{APP_NAME.charAt(0)}</div>
             <div className="navbar__brand-title">
-              <span>SMS Sender</span>
-              <h1>Pulse</h1>
+              <h1>{APP_NAME}</h1>
             </div>
           </div>
 

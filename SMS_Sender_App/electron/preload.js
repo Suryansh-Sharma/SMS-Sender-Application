@@ -77,4 +77,6 @@ contextBridge.exposeInMainWorld("api", {
   openBackupsFolder: () => ipcRenderer.invoke("backup:openFolder"),
 
   openLogFolder: () => ipcRenderer.invoke("logs:openFolder"),
+
+  getAppVersion: () => ipcRenderer.invoke("app:getVersion"),
 });
