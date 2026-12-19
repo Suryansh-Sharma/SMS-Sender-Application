@@ -1,11 +1,12 @@
 import { ipcMain } from "electron";
-import { settingService } from "../services/settingService.js";
-import { messageHistoryRepo } from "../repositories/messageHistoryRepo.js";
-import { httpGet, httpPost, withRetry } from "../utils/http.js";
-import { dlrService } from "../services/dlrService.js";
 import { deliveryDetailRepo } from "../repositories/deliveryDetailRepo.js";
+import { messageHistoryRepo } from "../repositories/messageHistoryRepo.js";
+import { dlrService } from "../services/dlrService.js";
+import { settingService } from "../services/settingService.js";
 import { telegramService } from "../services/telegramService.js";
+import { httpGet, httpPost, withRetry } from "../utils/http.js";
 
+export let isSending = false;
 export const smsHandler = () => {
   const FATAL_ERRORS = [
     "Invalid API Key",
@@ -61,9 +62,11 @@ export const smsHandler = () => {
   ipcMain.handle(
     "sms:sendMessage",
     async (event, { recipients, message, category, sentBy, templateId }) => {
+      isSending = true;
       try {
         const setting = settingService.getSetting();
         if (!setting.smsApiKey || !setting.smsUrl || !setting.senderId) {
+          isSending = false;
           return {
             success: false,
             message: "SMS settings not fully configured.",
@@ -76,6 +79,7 @@ export const smsHandler = () => {
         const todaySent = messageHistoryRepo.getTodaySentCount();
         const dailyLimit = setting.dailySmsLimit ?? 5000;
         if (todaySent + total > dailyLimit) {
+          isSending = false;
           return {
             success: false,
             message: `Daily limit of ${dailyLimit} would be exceeded. Already sent ${todaySent} SMS today (${dailyLimit - todaySent} remaining).`,
@@ -124,22 +128,22 @@ export const smsHandler = () => {
               payload,
             );
 
-            console.log("[SMS] API raw response:", body);
-
             let parsed = null;
             try {
               parsed = JSON.parse(body);
             } catch {
+              // Never log the raw body — it may include provider payloads.
               console.error("[SMS] Non-JSON response");
             }
-
-            console.log("[SMS] Parsed response:", parsed);
 
             if (parsed?.status === "AWAITED-DLR") {
               const groupId = String(parsed.groupID);
               const ids = String(parsed.MessageIDs ?? "")
                 .split(",")
                 .map((s) => s.trim());
+              console.log(
+                `[SMS] chunk ok status=${parsed.status} group=${groupId} ids=${ids.length}`,
+              );
               rows = chunk.map((recipient, idx) => ({
                 recipient,
                 group_id: groupId,
@@ -149,7 +153,10 @@ export const smsHandler = () => {
               successCount += chunk.length;
               firstGroupId ??= groupId;
             } else {
-              console.error("[SMS] Unexpected status:", parsed?.status, parsed);
+              console.error(
+                "[SMS] Unexpected status:",
+                parsed?.status ?? "(none)",
+              );
               rows = failedRows(chunk);
               failedCount += chunk.length;
               const errText = parsed?.error ?? body;
@@ -159,7 +166,10 @@ export const smsHandler = () => {
               }
             }
           } catch (err) {
-            console.error("[SMS] Request error:", err);
+            console.error(
+              "[SMS] Request error:",
+              err instanceof Error ? err.message : err,
+            );
             rows = failedRows(chunk);
             failedCount += chunk.length;
             const errText = err.body ?? err.message;
@@ -263,6 +273,8 @@ export const smsHandler = () => {
           message:
             error instanceof Error ? error.message : "Failed to send SMS.",
         };
+      } finally {
+        isSending = false;
       }
     },
   );

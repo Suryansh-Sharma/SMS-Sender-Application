@@ -1,22 +1,39 @@
-import { app, BrowserWindow } from "electron";
+// First import: routes console.* to %APPDATA%/<app>/logs/main.log
+import log from "./logger.js";
+
+import { app, BrowserWindow, dialog } from "electron";
+import { readFileSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-
-import { registerUserHandlers } from "./controllers/registerUserHandlers.js";
+import { appHandler } from "./controllers/appHandler.js";
+import { backupHandler } from "./controllers/backupHandler.js";
+import { logHandler } from "./controllers/logHandler.js";
 import { registerMessageHistoryHandlers } from "./controllers/messageHistoryHandler.js";
-
-import { intAdmin } from "./db/initAdmin.js";
-import { runDlrCatchup } from "./services/dlrCatchupService.js";
-import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
-import { statsHandler } from "./controllers/statsHandler.js";
-import { settingHandler } from "./controllers/settingHandlers.js";
-import { smsHandler } from "./controllers/smsHandler.js";
+import { registerUserHandlers } from "./controllers/registerUserHandlers.js";
 import { reportHandler } from "./controllers/reportHandler.js";
+import { settingHandler } from "./controllers/settingHandlers.js";
+import { isSending, smsHandler } from "./controllers/smsHandler.js";
+import { statsHandler } from "./controllers/statsHandler.js";
+import { intAdmin } from "./db/initAdmin.js";
+import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
+import { runDailyBackup } from "./services/backupService.js";
+import { runDlrCatchup } from "./services/dlrCatchupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-app.setName("SMS Sender Pro");
+const { productName } = JSON.parse(
+  readFileSync(path.join(__dirname, "../package.json"), "utf8"),
+);
+app.setName(productName);
+
+process.on("uncaughtException", (err) => {
+  log.error("uncaughtException:", err);
+});
+
+process.on("unhandledRejection", (reason) => {
+  log.error("unhandledRejection:", reason);
+});
 
 let mainWindow = null;
 
@@ -27,12 +44,26 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 700,
     autoHideMenuBar: true,
-    icon: path.join(__dirname, "../build/icon.ico"),
+    icon: path.join(__dirname, "../build/nps-bg-removed.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  mainWindow.on("close", (event) => {
+    if (!isSending) return;
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: "warning",
+      buttons: ["Keep sending", "Close anyway"],
+      defaultId: 0,
+      cancelId: 0,
+      message: "A campaign is still sending.",
+      detail:
+        "Closing now will stop it. Messages already sent will not be cancelled.",
+    });
+    if (choice === 0) event.preventDefault();
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {
@@ -61,10 +92,15 @@ app.whenReady().then(async () => {
     settingHandler();
     smsHandler();
     reportHandler();
+    backupHandler();
+    logHandler();
+    appHandler();
 
     // create app window
     createWindow();
 
+    // Fire-and-forget: once-per-day online backup (keeps last 7).
+    runDailyBackup().catch((err) => console.error("Daily backup failed:", err));
     // Runs in the background (no await) so the window opens immediately.
     runDlrCatchup().catch((err) =>
       console.error("[DLR catch-up] failed:", err.message),
