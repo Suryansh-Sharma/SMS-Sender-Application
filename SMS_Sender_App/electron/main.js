@@ -17,6 +17,7 @@ import { statsHandler } from "./controllers/statsHandler.js";
 import { intAdmin } from "./db/initAdmin.js";
 import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { runDailyBackup } from "./services/backupService.js";
+import { runCleanup } from "./services/cleanupService.js";
 import { checkDailySummary } from "./services/dailySummaryService.js";
 import { runDlrCatchup } from "./services/dlrCatchupService.js";
 
@@ -103,9 +104,15 @@ app.whenReady().then(async () => {
     // Fire-and-forget: once-per-day online backup (keeps last 7).
     runDailyBackup().catch((err) => console.error("Daily backup failed:", err));
     // Runs in the background (no await) so the window opens immediately.
-    runDlrCatchup().catch((err) =>
-      console.error("[DLR catch-up] failed:", err.message),
-    );
+    runDlrCatchup()
+      .catch((err) => console.error("[DLR catch-up] failed:", err.message))
+      .then(() => runCleanup())
+      .then((result) => {
+        if (result.deleted > 0) {
+          mainWindow?.webContents.send("cleanup:done", result);
+        }
+      })
+      .catch((err) => console.error("[Cleanup] failed:", err.message));
 
     checkDailySummary().catch((err) =>
       console.error("[Daily summary] failed:", err.message),

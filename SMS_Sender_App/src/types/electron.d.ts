@@ -179,6 +179,12 @@ declare global {
         data?: string;
         message?: string;
       }>;
+
+      saveRetentionDays: (days: number) => Promise<SimpleResult>;
+      onCleanupDone: (
+        callback: (data: { deleted: number; backupPath: string | null }) => void,
+      ) => void;
+      offCleanupDone: () => void;
     };
   }
 }

@@ -45,6 +45,21 @@ export const settingHandler = () => {
     }
   });
 
+  ipcMain.handle("setting:saveRetention", async (_, days) => {
+    try {
+      settingService.saveRetentionDays(days);
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to save retention setting.",
+      };
+    }
+  });
+
   ipcMain.handle("telegram:testConnection", async (_, payload) => {
     try {
       await settingService.testTelegram(payload);

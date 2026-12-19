@@ -79,4 +79,11 @@ contextBridge.exposeInMainWorld("api", {
   openLogFolder: () => ipcRenderer.invoke("logs:openFolder"),
 
   getAppVersion: () => ipcRenderer.invoke("app:getVersion"),
+
+  saveRetentionDays: (days) => ipcRenderer.invoke("setting:saveRetention", days),
+
+  onCleanupDone: (callback) =>
+    ipcRenderer.on("cleanup:done", (_, data) => callback(data)),
+
+  offCleanupDone: () => ipcRenderer.removeAllListeners("cleanup:done"),
 });

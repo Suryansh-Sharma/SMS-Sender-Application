@@ -28,6 +28,12 @@ export const AppSettingApiService = {
       throw new Error(res.message || "Telegram test failed.");
     }
   },
+  saveRetentionDays: async (days: number) => {
+    const res = await window.api.saveRetentionDays(days);
+    if (!res.success) {
+      throw new Error(res.message || "Unable to save retention setting.");
+    }
+  },
   getApplicationSetting: async (): Promise<AppSettingApiResponse> => {
     return await window.api.getApplicationSetting();
   },
