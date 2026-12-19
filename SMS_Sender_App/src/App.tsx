@@ -11,6 +11,7 @@ import Navbar from "./pages/Navbar";
 import PassChangePage from "./pages/PassChangePage";
 import SendMessage from "./pages/SendMessage";
 import { useEffect } from "react";
+import { notification } from "antd";
 import { SmsSpiApiService } from "./service/SmsApiService";
 
 function App() {
@@ -19,6 +20,15 @@ function App() {
     const res = SmsSpiApiService.getCurrentSmsCredit();
     console.log(res);
   });
+  useEffect(() => {
+    window.api.onCleanupDone((result) => {
+      notification.info({
+        message: "Old campaigns cleaned up",
+        description: `${result.deleted} campaign(s) were backed up and removed.`,
+      });
+    });
+    return () => window.api.offCleanupDone();
+  }, []);
   if (loading)
     return <LoadingComponent text="Please Wait, Application is loading" />;
   if (user && user.change_password == 1) {

@@ -21,6 +21,7 @@ export type AppSettingResponse = {
   telegramEnabled: number;
   telegramDailySummaryEnabled: number;
   telegramDailySummaryTime: string | null;
+  dataRetentionDays: number | null;
   /** The token itself never reaches the renderer. */
   telegramBotTokenSet: boolean;
 };

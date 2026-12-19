@@ -25,6 +25,7 @@ import type {
 } from "../types/appSetting";
 import TelegramSettingsCard from "../component/TelegramSettingsCard";
 import BackupRestoreCard from "../component/BackupRestoreCard";
+import DataManagementCard from "../component/DataManagementCard";
 
 function AppSetupPage() {
   const { user, logout } = useAuth();
@@ -326,6 +327,10 @@ function AppSetupPage() {
         )}
 
         {isUpdate && <BackupRestoreCard />}
+
+        {isUpdate && savedSetting && (
+          <DataManagementCard days={savedSetting.dataRetentionDays} />
+        )}
       </div>
     </div>
   );

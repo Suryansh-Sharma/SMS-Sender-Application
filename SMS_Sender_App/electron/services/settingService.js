@@ -119,6 +119,15 @@ export const settingService = {
     await telegramService.testConnection(token, chat);
   },
 
+  saveRetentionDays: (days) => {
+    const allowed = [0, 30, 60, 90, 180, 365];
+    const value = Number(days);
+    if (!allowed.includes(value)) {
+      throw new Error("Choose a retention period from the list.");
+    }
+    settingRepo.saveRetentionDays(value);
+  },
+
   // For the renderer: same as getSetting, without the Telegram token.
   getSettingForUi: () => hideTelegramToken(settingService.getSetting()),
 

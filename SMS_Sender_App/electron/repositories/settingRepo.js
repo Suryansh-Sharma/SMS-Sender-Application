@@ -71,6 +71,16 @@ export const settingRepo = {
         settingsLastUpdatedBy,
       );
   },
+  saveRetentionDays: (days) => {
+    const result = db
+      .prepare(`UPDATE app_setting SET dataRetentionDays = ? WHERE id = 1`)
+      .run(days);
+    if (result.changes === 0) {
+      throw new Error("Save the SMS settings first.");
+    }
+    return result;
+  },
+
   markDailySummarySent: (day) => {
     return db
       .prepare(
