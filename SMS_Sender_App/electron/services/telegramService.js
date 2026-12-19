@@ -1,3 +1,5 @@
+import { statsRepo } from "../repositories/statsRepo.js";
+import { toCsv } from "../utils/csv.js";
 import { reportService } from "./reportService.js";
 
 const TIMEOUT_MS = 15_000;
@@ -133,5 +135,55 @@ export const telegramService = {
       `delivery_${campaign.campaign_id}.csv`,
       `Delivery status for ${campaign.campaign_id}`,
     );
+  },
+
+  /** day is YYYY-MM-DD in local time. */
+  sendDailySummary: async (setting, day) => {
+    const { telegramBotToken: token, telegramChatId: chatId } = setting;
+    const summary = statsRepo.getDailySummary(day);
+
+    const lines = [
+      `<b>📅 Daily Summary — ${escapeHtml(day)}</b>`,
+      "",
+      `📨 Campaigns: ${summary.campaigns}`,
+      `👥 Recipients: ${summary.recipients}`,
+      `✅ Delivered: ${summary.delivered}`,
+      `❌ Failed: ${summary.failed}`,
+    ];
+
+    if (summary.byUser.length > 0) {
+      lines.push("", "<b>By user</b>");
+      for (const row of summary.byUser) {
+        lines.push(
+          `${escapeHtml(row.sentBy)}: ${row.campaigns} campaign(s), ${row.recipients} recipient(s)`,
+        );
+      }
+    }
+
+    await sendText(token, chatId, lines.join("\n"));
+
+    const csv = toCsv(
+      [
+        "Campaign ID",
+        "Category",
+        "Recipients",
+        "Delivered",
+        "Failed",
+        "Status",
+        "Sent By",
+        "Sent On",
+      ],
+      summary.campaignRows.map((c) => [
+        c.campaign_id,
+        c.category,
+        c.total_recipients,
+        c.delivered_count ?? 0,
+        c.failed_count ?? 0,
+        c.status,
+        c.sent_by,
+        c.sent_on,
+      ]),
+    );
+    await sendFile(token, chatId, csv, `daily_${day}.csv`, `Campaigns on ${day}`);
   },
 };

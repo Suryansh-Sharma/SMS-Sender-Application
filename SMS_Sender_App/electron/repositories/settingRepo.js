@@ -71,8 +71,23 @@ export const settingRepo = {
         settingsLastUpdatedBy,
       );
   },
+  markDailySummarySent: (day) => {
+    return db
+      .prepare(
+        `UPDATE app_setting SET telegramLastDailySummaryOn = ? WHERE id = 1`,
+      )
+      .run(day);
+  },
+
   // botToken: a new token to encrypt and save, or null to keep the saved one.
-  saveTelegramSettings: ({ botToken, chatId, enabled, updatedBy }) => {
+  saveTelegramSettings: ({
+    botToken,
+    chatId,
+    enabled,
+    dailySummaryEnabled,
+    dailySummaryTime,
+    updatedBy,
+  }) => {
     let encryptedToken = null;
     if (botToken) {
       if (!safeStorage.isEncryptionAvailable()) {
@@ -88,6 +103,8 @@ export const settingRepo = {
           telegramBotToken = COALESCE(@encryptedToken, telegramBotToken),
           telegramChatId = @chatId,
           telegramEnabled = @enabled,
+          telegramDailySummaryEnabled = @dailySummaryEnabled,
+          telegramDailySummaryTime = @dailySummaryTime,
           settingsLastUpdatedOn = CURRENT_TIMESTAMP,
           settingsLastUpdatedBy = @updatedBy
         WHERE id = 1
@@ -97,6 +114,8 @@ export const settingRepo = {
         encryptedToken,
         chatId: chatId ?? null,
         enabled: enabled ? 1 : 0,
+        dailySummaryEnabled: dailySummaryEnabled ? 1 : 0,
+        dailySummaryTime: dailySummaryTime || "21:00",
         updatedBy: updatedBy ?? null,
       });
 

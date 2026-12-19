@@ -247,4 +247,50 @@ export const statsRepo = {
       )
       .get();
   },
+
+  // day is YYYY-MM-DD in local time. sent_on is stored in UTC.
+  getDailySummary: (day) => {
+    const totals = db
+      .prepare(
+        `
+        SELECT
+          COUNT(*) AS campaigns,
+          COALESCE(SUM(total_recipients), 0) AS recipients,
+          COALESCE(SUM(delivered_count), 0) AS delivered,
+          COALESCE(SUM(failed_count), 0) AS failed
+        FROM message_history
+        WHERE date(sent_on, 'localtime') = ?
+      `,
+      )
+      .get(day);
+
+    const byUser = db
+      .prepare(
+        `
+        SELECT
+          COALESCE(sent_by, 'Unknown') AS sentBy,
+          COUNT(*) AS campaigns,
+          COALESCE(SUM(total_recipients), 0) AS recipients
+        FROM message_history
+        WHERE date(sent_on, 'localtime') = ?
+        GROUP BY sent_by
+        ORDER BY recipients DESC
+      `,
+      )
+      .all(day);
+
+    const campaigns = db
+      .prepare(
+        `
+        SELECT campaign_id, category, total_recipients, delivered_count,
+               failed_count, status, sent_by, sent_on
+        FROM message_history
+        WHERE date(sent_on, 'localtime') = ?
+        ORDER BY sent_on
+      `,
+      )
+      .all(day);
+
+    return { ...totals, byUser, campaignRows: campaigns };
+  },
 };

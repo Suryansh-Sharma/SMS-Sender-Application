@@ -66,9 +66,17 @@ export const settingService = {
     });
   },
 
-  saveTelegramSetting: ({ botToken, chatId, enabled, updatedBy }) => {
+  saveTelegramSetting: ({
+    botToken,
+    chatId,
+    enabled,
+    dailySummaryEnabled,
+    dailySummaryTime,
+    updatedBy,
+  }) => {
     const token = botToken?.trim() || null;
     const chat = chatId?.trim() || null;
+    const summaryTime = dailySummaryTime?.trim() || "21:00";
 
     if (token && !TOKEN_PATTERN.test(token)) {
       throw new Error("Bot token looks invalid. Copy it again from @BotFather.");
@@ -76,7 +84,10 @@ export const settingService = {
     if (chat && !CHAT_ID_PATTERN.test(chat)) {
       throw new Error("Chat ID must be a number (group IDs start with -).");
     }
-    if (enabled) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(summaryTime)) {
+      throw new Error("Daily summary time must be HH:MM.");
+    }
+    if (enabled || dailySummaryEnabled) {
       const hasToken = token || settingRepo.getSettings()?.telegramBotToken;
       if (!hasToken) throw new Error("Bot token is required to enable reports.");
       if (!chat) throw new Error("Chat ID is required to enable reports.");
@@ -86,8 +97,14 @@ export const settingService = {
       botToken: token,
       chatId: chat,
       enabled: !!enabled,
+      dailySummaryEnabled: !!dailySummaryEnabled,
+      dailySummaryTime: summaryTime,
       updatedBy: updatedBy || "SYSTEM",
     });
+  },
+
+  markDailySummarySent: (day) => {
+    settingRepo.markDailySummarySent(day);
   },
 
   // An empty token means "test with the saved one".

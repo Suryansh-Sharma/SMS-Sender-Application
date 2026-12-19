@@ -1,5 +1,6 @@
 import { SaveOutlined, SendOutlined } from "@ant-design/icons";
-import { Button, Card, Form, Input, Switch, message } from "antd";
+import { Button, Card, Form, Input, Switch, TimePicker, message } from "antd";
+import dayjs, { type Dayjs } from "dayjs";
 import { useEffect, useState } from "react";
 import { AppSettingApiService } from "../service/AppSettingApiService";
 import type { AppSettingResponse } from "../types/appSetting";
@@ -13,6 +14,8 @@ type FormValues = {
   botToken?: string;
   chatId?: string;
   enabled: boolean;
+  dailySummaryEnabled: boolean;
+  dailySummaryTime: Dayjs;
 };
 
 function TelegramSettingsCard({ setting, updatedBy }: Props) {
@@ -26,6 +29,10 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
       botToken: "",
       chatId: setting.telegramChatId ?? "",
       enabled: !!setting.telegramEnabled,
+      dailySummaryEnabled: !!setting.telegramDailySummaryEnabled,
+      dailySummaryTime: dayjs(
+        `2000-01-01T${setting.telegramDailySummaryTime || "21:00"}:00`,
+      ),
     });
   }, [setting, form]);
 
@@ -45,7 +52,14 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
   const handleSave = async (values: FormValues) => {
     setSaving(true);
     try {
-      await AppSettingApiService.saveTelegramSetting({ ...values, updatedBy });
+      await AppSettingApiService.saveTelegramSetting({
+        botToken: values.botToken,
+        chatId: values.chatId,
+        enabled: values.enabled,
+        dailySummaryEnabled: values.dailySummaryEnabled,
+        dailySummaryTime: values.dailySummaryTime.format("HH:mm"),
+        updatedBy,
+      });
       if (values.botToken?.trim()) setTokenSaved(true);
       form.setFieldValue("botToken", "");
       message.success("Telegram settings saved.");
@@ -59,7 +73,7 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
   };
 
   return (
-    <Card className="rounded-3xl shadow-xl border-0 mt-6">
+    <Card className="rounded-3xl shadow-xl border-0">
       <div className="flex items-center gap-2 mb-4">
         <SendOutlined className="text-sky-500 text-base" />
         <span className="font-semibold text-slate-700 text-sm uppercase tracking-wide">
@@ -100,6 +114,23 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
           valuePropName="checked"
         >
           <Switch />
+        </Form.Item>
+
+        <Form.Item
+          name="dailySummaryEnabled"
+          label="Send a daily summary"
+          valuePropName="checked"
+        >
+          <Switch />
+        </Form.Item>
+
+        <Form.Item
+          name="dailySummaryTime"
+          label="Daily summary time"
+          extra="Local time. If the app was closed then, the summary is sent the next time it opens."
+          rules={[{ required: true, message: "Pick a time." }]}
+        >
+          <TimePicker format="HH:mm" size="large" className="rounded-xl w-full" needConfirm={false} />
         </Form.Item>
 
         <div className="flex gap-3 justify-end">

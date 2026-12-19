@@ -70,7 +70,7 @@ function BackupRestoreCard() {
   const busy = backingUp || restoring || opening;
 
   return (
-    <Card className="rounded-3xl shadow-xl border-0 mt-6">
+    <Card className="rounded-3xl shadow-xl border-0">
       <div className="flex items-center gap-2 mb-2">
         <DatabaseOutlined className="text-amber-500 text-base" />
         <span className="font-semibold text-slate-700 text-sm uppercase tracking-wide">

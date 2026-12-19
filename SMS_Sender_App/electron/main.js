@@ -17,6 +17,7 @@ import { statsHandler } from "./controllers/statsHandler.js";
 import { intAdmin } from "./db/initAdmin.js";
 import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { runDailyBackup } from "./services/backupService.js";
+import { checkDailySummary } from "./services/dailySummaryService.js";
 import { runDlrCatchup } from "./services/dlrCatchupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -105,6 +106,15 @@ app.whenReady().then(async () => {
     runDlrCatchup().catch((err) =>
       console.error("[DLR catch-up] failed:", err.message),
     );
+
+    checkDailySummary().catch((err) =>
+      console.error("[Daily summary] failed:", err.message),
+    );
+    setInterval(() => {
+      checkDailySummary().catch((err) =>
+        console.error("[Daily summary] failed:", err.message),
+      );
+    }, 10 * 60_000);
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
