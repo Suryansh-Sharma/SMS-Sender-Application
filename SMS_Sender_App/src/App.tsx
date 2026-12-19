@@ -12,14 +12,8 @@ import PassChangePage from "./pages/PassChangePage";
 import SendMessage from "./pages/SendMessage";
 import { useEffect } from "react";
 import { notification } from "antd";
-import { SmsSpiApiService } from "./service/SmsApiService";
-
 function App() {
   const { user, loading, appSetting } = useAuth();
-  useEffect(() => {
-    const res = SmsSpiApiService.getCurrentSmsCredit();
-    console.log(res);
-  });
   useEffect(() => {
     window.api.onCleanupDone((result) => {
       notification.info({

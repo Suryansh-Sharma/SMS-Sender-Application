@@ -24,18 +24,25 @@ export default function MainPage() {
     useState<DashboardStatsResponse | null>(null);
   const [recentMessages, setRecentMessages] = useState<MessageHistory[]>([]);
   const [smsCredit, setSmsCredit] = useState<number | null>(null);
+  const [deliveryRate, setDeliveryRate] = useState<string>("—");
 
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
-        const [stats, messages, credit] = await Promise.allSettled([
+        const [stats, messages, credit, rate] = await Promise.allSettled([
           statsApiService.getDashboardApi(),
           statsApiService.getRecentMessages(),
           SmsSpiApiService.getCurrentSmsCredit(),
+          statsApiService.getDeliveryRate(),
         ]);
         if (stats.status === "fulfilled") setDashboardStats(stats.value);
         if (messages.status === "fulfilled") setRecentMessages(messages.value);
         if (credit.status === "fulfilled") setSmsCredit(credit.value as number);
+        if (rate.status === "fulfilled") {
+          setDeliveryRate(
+            rate.value.total ? `${rate.value.rate}%` : "—",
+          );
+        }
       } catch (err: unknown) {
         console.log(err);
       } finally {
@@ -123,6 +130,12 @@ export default function MainPage() {
           title="SMS Credits"
           subtitle={smsCredit !== null ? smsCredit.toLocaleString() : "—"}
           icon="💳"
+        />
+
+        <CardComponent
+          title="Delivery Rate (7 days)"
+          subtitle={deliveryRate}
+          icon="✅"
         />
       </div>
       <Card title="Recent Message Activity" className="mt-8 rounded-2xl">

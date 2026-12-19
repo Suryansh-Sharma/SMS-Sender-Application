@@ -22,6 +22,7 @@ import type { DeliveryDetail, MessageHistory } from "./messageHistory";
 import type {
   DashboardStatsResponse,
   DeliveryOverviewResponse,
+  DeliveryRateResponse,
   FailureTrendResponse,
   MonthlyTopicTrendResponse,
   MonthlyUsageResponse,
@@ -99,6 +100,8 @@ declare global {
       getMonthlyUsage: () => Promise<MonthlyUsageResponse[]>;
 
       getPeakUsageDays: () => Promise<PeakUsageDayResponse[]>;
+
+      getDeliveryRate: () => Promise<DeliveryRateResponse>;
 
       getDeliveryOverview: () => Promise<DeliveryOverviewResponse>;
 

@@ -60,6 +60,12 @@ export type PeakUsageDayResponse = {
   total: number;
 };
 
+export type DeliveryRateResponse = {
+  delivered: number;
+  total: number;
+  rate: number;
+};
+
 export type DeliveryOverviewResponse = {
   totalSms: number;
   failedSms: number;

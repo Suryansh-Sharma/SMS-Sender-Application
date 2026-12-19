@@ -41,6 +41,10 @@ export const statsService = {
     return statsRepo.getPeakUsageDays();
   },
 
+  getDeliveryRate: async () => {
+    return statsRepo.getDeliveryRate(7);
+  },
+
   getDeliveryOverview: async () => {
     return statsRepo.getDeliveryOverview();
   },

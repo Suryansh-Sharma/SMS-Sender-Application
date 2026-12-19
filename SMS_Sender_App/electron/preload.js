@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld("api", {
 
   getPeakUsageDays: () => ipcRenderer.invoke("stats:getPeakUsageDays"),
 
+  getDeliveryRate: () => ipcRenderer.invoke("stats:getDeliveryRate"),
+
   getDeliveryOverview: () => ipcRenderer.invoke("stats:getDeliveryOverview"),
 
   getFailureTrend: () => ipcRenderer.invoke("stats:getFailureTrend"),
