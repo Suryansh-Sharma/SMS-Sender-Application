@@ -42,6 +42,10 @@ export const statsHandler = () => {
     return await statsService.getPeakUsageDays();
   });
 
+  ipcMain.handle("stats:getDeliveryRate", async () => {
+    return await statsService.getDeliveryRate();
+  });
+
   ipcMain.handle("stats:getDeliveryOverview", async () => {
     return await statsService.getDeliveryOverview();
   });

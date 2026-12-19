@@ -7,6 +7,10 @@ import { telegramService } from "../services/telegramService.js";
 import { httpGet, httpPost, withRetry } from "../utils/http.js";
 
 export let isSending = false;
+
+const CREDIT_CACHE_MS = 5 * 60_000;
+let creditCache = { value: null, at: 0 };
+
 export const smsHandler = () => {
   const FATAL_ERRORS = [
     "Invalid API Key",
@@ -27,6 +31,13 @@ export const smsHandler = () => {
 
   ipcMain.handle("sms:getCurrentCredit", async () => {
     try {
+      if (
+        creditCache.value !== null &&
+        Date.now() - creditCache.at < CREDIT_CACHE_MS
+      ) {
+        return { success: true, data: creditCache.value };
+      }
+
       const setting = settingService.getSetting();
       if (!setting.smsApiKey || !setting.smsUrl) {
         return {
@@ -47,7 +58,9 @@ export const smsHandler = () => {
         };
       }
 
-      return { success: true, data: parseFloat(match[1]) };
+      const credits = parseFloat(match[1]);
+      creditCache = { value: credits, at: Date.now() };
+      return { success: true, data: credits };
     } catch (error) {
       return {
         success: false,

@@ -3,6 +3,7 @@ import type { MessageHistory } from "../types/messageHistory";
 import type {
   DashboardStatsResponse,
   DeliveryOverviewResponse,
+  DeliveryRateResponse,
   FailureTrendResponse,
   MonthlyTopicTrendResponse,
   MonthlyUsageResponse,
@@ -58,6 +59,10 @@ export const statsApiService = {
 
   getPeakUsageDays: async (): Promise<PeakUsageDayResponse[]> => {
     return await window.api.getPeakUsageDays();
+  },
+
+  getDeliveryRate: async (): Promise<DeliveryRateResponse> => {
+    return await window.api.getDeliveryRate();
   },
 
   getDeliveryOverview: async (): Promise<DeliveryOverviewResponse> => {

@@ -189,44 +189,103 @@ export const statsRepo = {
       .all();
   },
 
-  getDeliveryOverview: () => {
-    const totalSms = db
+  getDeliveryRate: (days) => {
+    const detail = db
       .prepare(
         `
         SELECT
-          SUM(total_recipients) as total
-        FROM message_history
+          COUNT(*) AS total,
+          SUM(CASE WHEN d.status = 'DELIVRD' THEN 1 ELSE 0 END) AS delivered
+        FROM delivery_detail d
+        JOIN message_history m ON m.campaign_id = d.campaign_id
+        WHERE m.sent_on >= datetime('now', ?)
       `,
       )
-      .get();
+      .get(`-${days} days`);
 
-    const failedSms = db
+    if (detail.total > 0) {
+      const delivered = detail.delivered ?? 0;
+      return {
+        delivered,
+        total: detail.total,
+        rate: Math.round((delivered / detail.total) * 1000) / 10,
+      };
+    }
+
+    const legacy = db
       .prepare(
         `
         SELECT
-          SUM(failed_count) as total
+          COALESCE(SUM(total_recipients), 0) AS total,
+          COALESCE(SUM(failed_count), 0) AS failed
         FROM message_history
+        WHERE sent_on >= datetime('now', ?)
+      `,
+      )
+      .get(`-${days} days`);
+    const delivered = Math.max(0, legacy.total - legacy.failed);
+    return {
+      delivered,
+      total: legacy.total,
+      rate: legacy.total ? Math.round((delivered / legacy.total) * 1000) / 10 : 0,
+    };
+  },
+
+  getDeliveryOverview: () => {
+    // Campaigns with per-recipient rows use those. Older campaigns fall back
+    // to the send totals stored on message_history.
+    const row = db
+      .prepare(
+        `
+        SELECT
+          COALESCE(SUM(
+            CASE WHEN detail_count > 0 THEN delivered ELSE total_recipients - failed_count END
+          ), 0) AS successSms,
+          COALESCE(SUM(
+            CASE WHEN detail_count > 0 THEN failed ELSE failed_count END
+          ), 0) AS failedSms,
+          COALESCE(SUM(total_recipients), 0) AS totalSms
+        FROM (
+          SELECT
+            m.total_recipients,
+            m.failed_count,
+            (SELECT COUNT(*) FROM delivery_detail d WHERE d.campaign_id = m.campaign_id) AS detail_count,
+            (SELECT COUNT(*) FROM delivery_detail d WHERE d.campaign_id = m.campaign_id AND d.status = 'DELIVRD') AS delivered,
+            (SELECT COUNT(*) FROM delivery_detail d
+              WHERE d.campaign_id = m.campaign_id
+                AND d.status NOT IN ('DELIVRD', 'PENDING', 'AWAITED-DLR')) AS failed
+          FROM message_history m
+        )
       `,
       )
       .get();
 
     return {
-      totalSms: totalSms.total || 0,
-
-      failedSms: failedSms.total || 0,
-
-      successSms: (totalSms.total || 0) - (failedSms.total || 0),
+      totalSms: row.totalSms || 0,
+      failedSms: row.failedSms || 0,
+      successSms: row.successSms || 0,
     };
   },
   getFailureTrend: () => {
     return db
       .prepare(
         `
-        SELECT
-          DATE(sent_on) as date,
-          SUM(failed_count) as failed
-        FROM message_history
-        GROUP BY DATE(sent_on)
+        SELECT date, SUM(failed) AS failed
+        FROM (
+          SELECT
+            DATE(m.sent_on) AS date,
+            CASE
+              WHEN EXISTS (SELECT 1 FROM delivery_detail d WHERE d.campaign_id = m.campaign_id)
+              THEN (
+                SELECT COUNT(*) FROM delivery_detail d
+                WHERE d.campaign_id = m.campaign_id
+                  AND d.status NOT IN ('DELIVRD', 'PENDING', 'AWAITED-DLR')
+              )
+              ELSE m.failed_count
+            END AS failed
+          FROM message_history m
+        )
+        GROUP BY date
         ORDER BY date
       `,
       )
