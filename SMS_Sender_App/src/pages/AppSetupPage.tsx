@@ -115,7 +115,7 @@ function AppSetupPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="w-full max-w-2xl">
+      <div className="flex w-full max-w-2xl flex-col" style={{ gap: 40 }}>
         {/* Header */}
         <div className="text-center mb-6">
           <div className="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto text-3xl mb-4">
@@ -205,7 +205,7 @@ function AppSetupPage() {
               </Col>
             </Row>
 
-            <Divider className="my-5" />
+            <Divider style={{ margin: "32px 0" }} />
 
             {/* SMS Configuration Section */}
             <div className="flex items-center gap-2 mb-4">
@@ -292,7 +292,7 @@ function AppSetupPage() {
               </Col>
             </Row>
 
-            <Divider className="my-5" />
+            <Divider style={{ margin: "32px 0" }} />
 
             {/* Actions */}
             <div className="flex gap-3 justify-end">

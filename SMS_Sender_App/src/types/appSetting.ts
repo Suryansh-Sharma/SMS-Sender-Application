@@ -19,6 +19,8 @@ export type AppSettingResponse = {
   settingsLastUpdatedBy: string | null;
   telegramChatId: string | null;
   telegramEnabled: number;
+  telegramDailySummaryEnabled: number;
+  telegramDailySummaryTime: string | null;
   /** The token itself never reaches the renderer. */
   telegramBotTokenSet: boolean;
 };
@@ -40,6 +42,8 @@ export type TelegramSettingPayload = {
   botToken?: string;
   chatId?: string;
   enabled: boolean;
+  dailySummaryEnabled: boolean;
+  dailySummaryTime: string;
   updatedBy?: string;
 };
 
