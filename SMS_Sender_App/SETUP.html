@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NPS Communication Manager — Setup Guide</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #0f172a;
+        --muted: #475569;
+        --line: #e2e8f0;
+        --blue: #1d4ed8;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --blank: #fff7ed;
+        --blank-line: #fdba74;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.55;
+      }
+      main {
+        width: min(760px, calc(100% - 32px));
+        margin: 24px auto 48px;
+      }
+      header, section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 16px;
+      }
+      h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; }
+      h2 { margin: 0 0 12px; font-size: 20px; }
+      p, li { color: var(--ink); }
+      .muted { color: var(--muted); }
+      ol, ul { padding-left: 22px; }
+      li { margin: 6px 0; }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+      }
+      .fill {
+        display: grid;
+        gap: 10px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 8px;
+        align-items: center;
+      }
+      .blank {
+        min-height: 36px;
+        border: 1px dashed var(--blank-line);
+        background: var(--blank);
+        border-radius: 8px;
+        padding: 6px 10px;
+      }
+      .note {
+        background: #eff6ff;
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      code {
+        font-family: Consolas, monospace;
+        background: #f1f5f9;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      @media (max-width: 640px) {
+        h1 { font-size: 24px; }
+        .row { grid-template-columns: 1fr; }
+        main { width: min(760px, calc(100% - 20px)); }
+      }
+      @media print {
+        body { background: white; }
+        header, section { break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>NPS Communication Manager</h1>
+        <p class="muted">Setup guide for the person installing the app on a Windows PC. Follow the steps in order. You do not need to edit any code.</p>
+        <p>Keep this file, the installer, and <code>setup-flow.png</code> in the same folder. Open this file in Chrome, Edge, or a phone browser.</p>
+      </header>
+
+      <section>
+        <h2>Fill these in before sending this guide</h2>
+        <p class="muted">The orange boxes are blank on purpose. Type the real values there, save this file, and then send the folder to the client.</p>
+        <div class="fill">
+          <div class="row"><strong>Admin username</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Admin password</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Organization name</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Organization phone</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Organization email</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Organization address</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>SMS API key</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Sender ID</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>SMS gateway URL</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Daily SMS limit</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Telegram bot name</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Telegram bot token</strong><div class="blank">________________</div></div>
+          <div class="row"><strong>Telegram chat ID</strong><div class="blank">________________</div></div>
+        </div>
+        <p>Support: Suryansh Sharma, <a href="mailto:suryansh.sharma.dev@gmail.com">suryansh.sharma.dev@gmail.com</a></p>
+      </section>
+
+      <section>
+        <h2>1. Install the app</h2>
+        <ol>
+          <li>Copy this folder onto the PC.</li>
+          <li>Double-click the installer.</li>
+          <li>If Windows says <strong>Windows protected your PC</strong>, click <strong>More info</strong>, then <strong>Run anyway</strong>. This warning appears because the installer is not code-signed.</li>
+          <li>Finish the installer and open <strong>NPS Communication Manager</strong>.</li>
+          <li>The PC needs internet to send SMS and to check delivery.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>2. Sign in</h2>
+        <ol>
+          <li>Type the admin username and password from the top of this guide.</li>
+          <li>Click <strong>Login</strong>.</li>
+          <li>If the app asks for a new password, use at least 8 characters, with one capital letter and one number.</li>
+          <li>Closing the app keeps you signed in. Click <strong>Logout</strong> when you finish, especially on a shared PC.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>3. First-time setup</h2>
+        <p>An admin must do this once. Until it is saved, other users cannot send SMS.</p>
+        <img src="setup-flow.png" alt="Setup flow: sign in, App Setting, Excel file, send SMS, then check delivery" />
+        <ol>
+          <li>Enter the organization name. Phone, email, and address are optional.</li>
+          <li>Paste the SMS API key.</li>
+          <li>Enter the Sender ID. Parents see this as the SMS sender.</li>
+          <li>Paste the SMS gateway URL.</li>
+          <li>Enter the daily SMS limit.</li>
+          <li>Save. Log out and sign in again if the app asks you to.</li>
+        </ol>
+        <p class="note">After the key is saved, the app does not show it again. If you open App Setting later and leave the key box empty, the saved key stays as it is.</p>
+      </section>
+
+      <section>
+        <h2>4. Add staff users</h2>
+        <ol>
+          <li>Open <strong>All Users</strong>.</li>
+          <li>Create one account for each person who will send SMS.</li>
+          <li>Give them the username and the temporary password shown by the app.</li>
+          <li>On first login they must change that password. <strong>Cancel</strong> logs them out. They cannot skip this step.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>5. Prepare the Excel file</h2>
+        <ol>
+          <li>Put phone numbers in a column named <code>mobile</code>. <code>Mobile</code>, <code>Phone</code>, or <code>Contact</code> also works.</li>
+          <li>Use 10-digit Indian mobile numbers.</li>
+          <li>Other columns, such as <code>Name</code>, can be used inside the message.</li>
+          <li>Save the file as <code>.xlsx</code> or <code>.csv</code>.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>6. Send SMS</h2>
+        <ol>
+          <li>Click <strong>Send SMS</strong>.</li>
+          <li>Pick a template, or write the message.</li>
+          <li>Upload the Excel file and check the preview.</li>
+          <li>Confirm and send. Do not close the app while it is sending.</li>
+          <li>Open <strong>Message History</strong> to see delivered, pending, and failed numbers.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>7. Telegram reports (optional)</h2>
+        <p>Skip this section if the school does not want Telegram messages. The bot name and bot token are filled in at the top of this guide. The chat ID is different for each person or group, so the client finds it during setup.</p>
+
+        <h3>What the chat ID is</h3>
+        <p>The chat ID is the number Telegram uses for one conversation. The app needs it so reports go to the right place.</p>
+        <ul>
+          <li>A personal chat ID is a number, for example <code>1294785942</code>.</li>
+          <li>A group chat ID starts with a minus sign, for example <code>-1001234567890</code>.</li>
+        </ul>
+
+        <h3>Steps</h3>
+        <ol>
+          <li>On the phone or PC, open Telegram.</li>
+          <li>Search for the bot name written at the top of this guide. Open that bot.</li>
+          <li>Tap <strong>Start</strong>, or send <code>/start</code>. This step is required. Telegram does not give a chat ID until the bot has received a message.</li>
+          <li>If reports should go to a group, add this same bot to the group and send any message in that group.</li>
+          <li>In the app, open <strong>App Setting</strong> and find <strong>Telegram Notifications</strong>.</li>
+          <li>Paste the bot token from the top of this guide.</li>
+          <li>Click <strong>Find chat ID</strong>. The app fills the chat ID. If more than one chat appears, pick the person or group that should receive reports.</li>
+          <li>If Find chat ID finds nothing, send <code>/start</code> to the bot again, wait a few seconds, and click the button once more.</li>
+          <li>Turn on <strong>Send report after every campaign</strong> and/or <strong>Send a daily summary</strong>.</li>
+          <li>Click <strong>Test Connection</strong>. A test message should arrive in Telegram.</li>
+          <li>Click <strong>Save Telegram Settings</strong>.</li>
+        </ol>
+
+        <h3>If you need to copy the chat ID yourself</h3>
+        <ol>
+          <li>After the bot has received <code>/start</code>, click <strong>Open chat ID page</strong> in the app.</li>
+          <li>The browser opens a page of text. Find the word <code>chat</code>.</li>
+          <li>Copy the number next to <code>"id"</code>. That number is the chat ID.</li>
+          <li>Paste it into the Chat ID box in the app.</li>
+        </ol>
+        <p class="note">Do not share the chat ID page with anyone. The address of that page contains the bot token. A day with no SMS does not send a daily summary.</p>
+      </section>
+
+      <section>
+        <h2>8. Everyday use</h2>
+        <ul>
+          <li><strong>Home</strong> shows credits, campaigns, and reports.</li>
+          <li><strong>Send SMS</strong> sends a campaign.</li>
+          <li><strong>Message History</strong> shows delivery.</li>
+          <li><strong>About</strong> explains the app and has <strong>Open log folder</strong>.</li>
+          <li>An admin uses <strong>App Setting</strong> for school details, SMS, Telegram, backup, and how long old campaigns are kept.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>9. Backup</h2>
+        <p>The app keeps backups on this PC. An admin can also save a copy to a USB drive from App Setting. Do not delete the app data unless you have a backup. Campaign history is stored on this computer.</p>
+      </section>
+
+      <section>
+        <h2>If something goes wrong</h2>
+        <ol>
+          <li>Check that the PC is connected to the internet.</li>
+          <li>Check that the API key, sender ID, and gateway URL match this guide.</li>
+          <li>For Telegram, confirm the bot received <code>/start</code> before finding the chat ID.</li>
+          <li>Open <strong>About</strong> and click <strong>Open log folder</strong>.</li>
+          <li>Send the log file to <a href="mailto:suryansh.sharma.dev@gmail.com">suryansh.sharma.dev@gmail.com</a>. The log does not contain the API key or the bot token.</li>
+        </ol>
+      </section>
+    </main>
+  </body>
+</html>
