@@ -1,9 +1,19 @@
-import { SaveOutlined, SendOutlined } from "@ant-design/icons";
-import { Button, Card, Form, Input, Switch, TimePicker, message } from "antd";
+import { LinkOutlined, SaveOutlined, SearchOutlined, SendOutlined } from "@ant-design/icons";
+import {
+  Alert,
+  Button,
+  Card,
+  Form,
+  Input,
+  Steps,
+  Switch,
+  TimePicker,
+  message,
+} from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { useEffect, useState } from "react";
 import { AppSettingApiService } from "../service/AppSettingApiService";
-import type { AppSettingResponse } from "../types/appSetting";
+import type { AppSettingResponse, TelegramChat } from "../types/appSetting";
 
 type Props = {
   setting: AppSettingResponse;
@@ -22,7 +32,10 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
   const [form] = Form.useForm<FormValues>();
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [tokenSaved, setTokenSaved] = useState(setting.telegramBotTokenSet);
+  const [chats, setChats] = useState<TelegramChat[]>([]);
 
   useEffect(() => {
     form.setFieldsValue({
@@ -35,6 +48,44 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
       ),
     });
   }, [setting, form]);
+
+  const tokenFromForm = () => form.getFieldValue("botToken") as string | undefined;
+
+  const handleFindChats = async () => {
+    setFinding(true);
+    try {
+      const found = await AppSettingApiService.findTelegramChats(tokenFromForm());
+      setChats(found);
+      if (found.length === 1) {
+        form.setFieldValue("chatId", found[0].id);
+        message.success(`Chat ID filled: ${found[0].title}`);
+      } else if (found.length === 0) {
+        message.warning(
+          "No chat yet. Open the bot in Telegram, send /start, then try again.",
+        );
+      }
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : "Could not find a chat ID.");
+    } finally {
+      setFinding(false);
+    }
+  };
+
+  const handleOpenChatIdPage = async () => {
+    setOpening(true);
+    try {
+      await AppSettingApiService.openTelegramChatIdPage(tokenFromForm());
+      message.info(
+        'In the page that opens, find "chat" and copy the number next to "id".',
+      );
+    } catch (err) {
+      message.error(
+        err instanceof Error ? err.message : "Could not open the chat ID page.",
+      );
+    } finally {
+      setOpening(false);
+    }
+  };
 
   const handleTest = async () => {
     const { botToken, chatId } = form.getFieldsValue();
@@ -81,6 +132,35 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
         </span>
       </div>
 
+      <Steps
+        direction="vertical"
+        size="small"
+        current={-1}
+        className="mb-4"
+        items={[
+          {
+            title: "Create a bot",
+            description:
+              "In Telegram, open @BotFather, send /newbot, and copy the token it gives you.",
+          },
+          {
+            title: "Message the bot",
+            description:
+              "Open your new bot and send /start. For a group, add the bot and send any message in that group.",
+          },
+          {
+            title: "Find the chat ID",
+            description:
+              "Paste the token below, then click Find chat ID. The app fills it in. You can also open the chat ID page and copy the number yourself.",
+          },
+          {
+            title: "Test and save",
+            description:
+              "Turn on the reports you want, click Test Connection, then Save Telegram Settings.",
+          },
+        ]}
+      />
+
       <Form form={form} layout="vertical" onFinish={handleSave} requiredMark="optional">
         <Form.Item
           name="botToken"
@@ -88,7 +168,7 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
           extra={
             tokenSaved
               ? "A token is saved. Leave empty to keep it."
-              : "Create a bot with @BotFather in Telegram and paste its token."
+              : "Paste the token from @BotFather. It looks like 123456789:AA..."
           }
         >
           <Input.Password
@@ -99,10 +179,55 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
           />
         </Form.Item>
 
+        <div className="flex flex-wrap gap-3 mb-4">
+          <Button
+            size="large"
+            icon={<SearchOutlined />}
+            loading={finding}
+            onClick={handleFindChats}
+            className="h-11 rounded-xl"
+          >
+            Find chat ID
+          </Button>
+          <Button
+            size="large"
+            icon={<LinkOutlined />}
+            loading={opening}
+            onClick={handleOpenChatIdPage}
+            className="h-11 rounded-xl"
+          >
+            Open chat ID page
+          </Button>
+        </div>
+
+        {chats.length > 1 && (
+          <Alert
+            className="mb-4"
+            type="info"
+            showIcon
+            message="More than one chat messaged this bot. Pick the one that should receive reports."
+            description={
+              <div className="flex flex-col gap-2 mt-2">
+                {chats.map((chat) => (
+                  <Button
+                    key={chat.id}
+                    onClick={() => {
+                      form.setFieldValue("chatId", chat.id);
+                      message.success(`Chat ID set to ${chat.id}`);
+                    }}
+                  >
+                    {chat.title} ({chat.type}) — {chat.id}
+                  </Button>
+                ))}
+              </div>
+            }
+          />
+        )}
+
         <Form.Item
           name="chatId"
           label="Chat ID"
-          extra="Your user or group chat ID. Group IDs start with -."
+          extra="Filled by Find chat ID. A personal chat is a positive number. A group ID starts with -."
           rules={[{ pattern: /^-?\d+$/, message: "Chat ID must be a number." }]}
         >
           <Input placeholder="e.g. 1294785942" size="large" className="rounded-xl" />
@@ -127,7 +252,7 @@ function TelegramSettingsCard({ setting, updatedBy }: Props) {
         <Form.Item
           name="dailySummaryTime"
           label="Daily summary time"
-          extra="Local time. If the app was closed then, the summary is sent the next time it opens."
+          extra="Local time. A day with no campaigns sends nothing. If the app was closed, the latest due summary is sent the next time it opens."
           rules={[{ required: true, message: "Pick a time." }]}
         >
           <TimePicker format="HH:mm" size="large" className="rounded-xl w-full" needConfirm={false} />
