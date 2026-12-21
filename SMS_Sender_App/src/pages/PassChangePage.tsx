@@ -137,7 +137,7 @@ function PassChangePage() {
 
           {/* Buttons */}
           <div className="flex justify-end gap-3">
-            <Button>Cancel</Button>
+            <Button onClick={logout}>Cancel</Button>
 
             <Button type="primary" htmlType="submit">
               Update Password

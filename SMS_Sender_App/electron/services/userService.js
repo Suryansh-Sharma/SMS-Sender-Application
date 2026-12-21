@@ -1,9 +1,17 @@
 import { userRepo } from "../repositories/userRepo.js";
+import { hashPassword, verifyPassword } from "../utils/password.js";
+
 export const userService = {
   login: async (name, password) => {
     const user = userRepo.findByUsername(name);
     if (!user) throw new Error("User not found");
-    if (user.password != password) throw new Error("Invalid Password");
+    if (!verifyPassword(password, user.password)) {
+      throw new Error("Invalid Password");
+    }
+    if (!String(user.password).startsWith("scrypt$")) {
+      userRepo.updatePasswordHash(user.name, hashPassword(password));
+    }
+    delete user.password;
     return user;
   },
   getAll: async () => {

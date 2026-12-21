@@ -27,6 +27,8 @@ export async function checkDailySummary() {
   if (setting.telegramLastDailySummaryOn >= dueDay) {
     return;
   }
-  await telegramService.sendDailySummary(setting, dueDay);
-  settingService.markDailySummarySent(dueDay);
+  const sent = await telegramService.sendDailySummary(setting, dueDay);
+  if (sent) {
+    settingService.markDailySummarySent(dueDay);
+  }
 }

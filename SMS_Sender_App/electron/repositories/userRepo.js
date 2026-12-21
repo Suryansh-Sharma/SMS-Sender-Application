@@ -1,5 +1,9 @@
 import { db } from "../db/db.js";
+import { hashPassword, verifyPassword } from "../utils/password.js";
 export const userRepo = {
+  updatePasswordHash: (name, hashed) => {
+    return db.prepare(`UPDATE users SET password = ? WHERE name = ?`).run(hashed, name);
+  },
   findByUsername: (name) => {
     return db.prepare("SELECT * FROM users WHERE name =?").get(name);
   },
@@ -33,7 +37,7 @@ export const userRepo = {
       VALUES (?, ?, ?, ?, ?, datetime('now'))
     `,
       )
-      .run(name, "Test@1234", "USER", 1, 1);
+      .run(name, hashPassword("Test@1234"), "USER", 1, 1);
 
     return {
       id: result.lastInsertRowid,
@@ -49,7 +53,7 @@ export const userRepo = {
     }
     const res = db
       .prepare(`UPDATE users SET password=?,change_password=1 WHERE name =?`)
-      .run("Test@1234", username);
+      .run(hashPassword("Test@1234"), username);
     if (res.changes === 0) {
       throw new Error("Unable to reset password.");
     }
@@ -60,15 +64,15 @@ export const userRepo = {
     if (!user) {
       throw new Error("Unable to find user");
     }
-    if (password != user.password) {
+    if (!verifyPassword(password, user.password)) {
       throw new Error("Your current password is wrong !!");
     }
-    if (user.password == newPassword) {
+    if (password === newPassword) {
       throw new Error("New password can't be same as Old password !!");
     }
     const res = db
       .prepare(`UPDATE users SET password=?,change_password=0 WHERE name =?`)
-      .run(newPassword, username);
+      .run(hashPassword(newPassword), username);
     if (res.changes === 0) {
       throw new Error("Unable to update password.");
     }
