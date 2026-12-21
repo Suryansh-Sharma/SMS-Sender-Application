@@ -1,4 +1,5 @@
 import { db } from "./db.js";
+import { hashPassword } from "../utils/password.js";
 export const intAdmin = async () => {
   const userCount = db
     .prepare("SELECT COUNT(*) as count FROM users")
@@ -9,7 +10,7 @@ export const intAdmin = async () => {
           INSERT INTO users (name,password,role,change_password)
           VALUES(?,?,?,?)
           `,
-    ).run("Suryansh@dev.com", "Admin@1234", "ADMIN", 0);
+    ).run("Suryansh@dev.com", hashPassword("Admin@1234"), "ADMIN", 0);
 
     console.log("Creating default admin...");
   }

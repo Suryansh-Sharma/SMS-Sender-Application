@@ -141,6 +141,9 @@ export const telegramService = {
   sendDailySummary: async (setting, day) => {
     const { telegramBotToken: token, telegramChatId: chatId } = setting;
     const summary = statsRepo.getDailySummary(day);
+    if (!summary.campaigns) {
+      return false;
+    }
 
     const lines = [
       `<b>📅 Daily Summary — ${escapeHtml(day)}</b>`,
@@ -185,5 +188,6 @@ export const telegramService = {
       ]),
     );
     await sendFile(token, chatId, csv, `daily_${day}.csv`, `Campaigns on ${day}`);
+    return true;
   },
 };
