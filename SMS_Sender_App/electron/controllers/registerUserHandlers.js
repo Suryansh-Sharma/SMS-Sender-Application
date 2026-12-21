@@ -1,6 +1,12 @@
 import { ipcMain } from "electron";
 import { userService } from "../services/userService.js";
-import { clearUser, requireAdmin, requireLogin, setUser } from "../session.js";
+import {
+  clearUser,
+  getUser,
+  requireAdmin,
+  requireLogin,
+  setUser,
+} from "../session.js";
 
 export const registerUserHandlers = () => {
   ipcMain.handle("user:login", async (_, { username, password }) => {
@@ -58,6 +64,9 @@ export const registerUserHandlers = () => {
         message: error.message,
       };
     }
+  });
+  ipcMain.handle("user:getSession", async () => {
+    return { success: true, user: getUser() };
   });
   ipcMain.handle("user:logout", async () => {
     clearUser();

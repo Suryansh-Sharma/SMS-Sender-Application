@@ -15,6 +15,7 @@ import { settingHandler } from "./controllers/settingHandlers.js";
 import { isSending, smsHandler } from "./controllers/smsHandler.js";
 import { statsHandler } from "./controllers/statsHandler.js";
 import { intAdmin } from "./db/initAdmin.js";
+import { restoreSession } from "./session.js";
 import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { runDailyBackup } from "./services/backupService.js";
 import { runCleanup } from "./services/cleanupService.js";
@@ -80,6 +81,7 @@ app.whenReady().then(async () => {
   try {
     // init default admin
     await intAdmin();
+    restoreSession();
 
     // Campaigns still SENDING were cut off by a close or crash.
     const interrupted = messageHistoryRepo.markInterrupted();

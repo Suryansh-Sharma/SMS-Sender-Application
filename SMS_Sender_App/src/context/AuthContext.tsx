@@ -33,6 +33,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const initializeApp = async () => {
       try {
         localStorage.removeItem("user");
+        const savedUser = await AuthApiService.getSession();
+        if (savedUser) setUser(savedUser);
         await checkIsAppSettingPresent();
       } catch (error) {
         console.log(error);

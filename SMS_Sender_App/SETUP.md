@@ -58,7 +58,7 @@ Leave a line blank only if that item is not used. The person installing should t
 1. Type the admin username and password from the top of this guide.
 2. Click **Login**.
 3. If the app asks you to change the password, choose a new password of at least 8 characters, with one capital letter and one number. Keep that new password somewhere safe.
-4. Closing the app signs you out. Sign in again the next time you open it.
+4. Closing the app keeps you signed in. Use **Logout** when you are finished, especially on a shared PC.
 
 ## 3. First-time setup
 

@@ -96,5 +96,6 @@ contextBridge.exposeInMainWorld("api", {
 
   offCleanupDone: () => ipcRenderer.removeAllListeners("cleanup:done"),
 
+  getSession: () => ipcRenderer.invoke("user:getSession"),
   logout: () => ipcRenderer.invoke("user:logout"),
 });

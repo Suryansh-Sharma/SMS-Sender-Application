@@ -199,6 +199,7 @@ declare global {
       ) => void;
       offCleanupDone: () => void;
 
+      getSession: () => Promise<{ success: boolean; user: User | null }>;
       logout: () => Promise<{ success: boolean }>;
     };
   }
