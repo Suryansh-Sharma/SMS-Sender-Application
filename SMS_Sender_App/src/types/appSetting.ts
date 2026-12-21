@@ -5,7 +5,8 @@ export type AppSettingApiResponse = {
 };
 export type AppSettingResponse = {
   id: number;
-  smsApiKey: string | null;
+  /** The key itself never reaches the renderer. */
+  smsApiKeySet: boolean;
   senderId: string | null;
   smsUrl: string | null;
   dailySmsLimit: number;
@@ -26,7 +27,8 @@ export type AppSettingResponse = {
   telegramBotTokenSet: boolean;
 };
 export type AppSettingPayload = {
-  smsApiKey: string;
+  /** Empty keeps the saved key. */
+  smsApiKey?: string;
   senderId: string;
   smsUrl?: string;
   orgName: string;
@@ -54,10 +56,21 @@ export type TelegramTestPayload = {
   chatId?: string;
 };
 
+export type TelegramChat = {
+  id: string;
+  title: string;
+  type: string;
+};
+
+export type TelegramChatsResult = {
+  success: boolean;
+  data?: TelegramChat[];
+  message?: string;
+};
+
 export type SimpleResult = { success: boolean; message?: string };
 
 export type ValidatedSettingResponse = {
-  smsApiKey?: string;
   senderId?: string;
   smsUrl?: string;
 };

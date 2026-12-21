@@ -1,4 +1,7 @@
-import type { ResetPasswordPayload, ResetPasswordResponse } from "../types/auth";
+import type {
+  ResetPasswordPayload,
+  ResetPasswordResponse,
+} from "../types/auth";
 
 export const AuthApiService = {
   login: async (username: string, password: string) => {
@@ -16,5 +19,8 @@ export const AuthApiService = {
       throw new Error(res.message || "Unable to reset password");
     }
     return res;
+  },
+  logout: async () => {
+    return await window.api.logout();
   },
 };

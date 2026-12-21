@@ -35,6 +35,7 @@ function AppSetupPage() {
   const [savedSetting, setSavedSetting] = useState<AppSettingResponse | null>(
     null,
   );
+  const [apiKeySaved, setApiKeySaved] = useState(false);
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -51,12 +52,13 @@ function AppSetupPage() {
             orgPhone: d.orgPhone ?? "",
             orgEmail: d.orgEmail ?? "",
             orgAddress: d.orgAddress ?? "",
-            smsApiKey: d.smsApiKey ?? "",
+            smsApiKey: "",
             senderId: d.senderId ?? "",
             smsUrl: d.smsUrl ?? "",
             dailySmsLimit: d.dailySmsLimit ?? 1500,
           });
-          const hasExisting = !!(d.smsApiKey || d.senderId || d.orgName);
+          setApiKeySaved(!!d.smsApiKeySet);
+          const hasExisting = !!(d.smsApiKeySet || d.senderId || d.orgName);
           setIsUpdate(hasExisting);
           setSavedSetting(d);
         }
@@ -221,12 +223,24 @@ function AppSetupPage() {
                 <Form.Item
                   name="smsApiKey"
                   label="SMS API Key"
+                  extra={
+                    apiKeySaved
+                      ? "A key is saved. Leave empty to keep it."
+                      : "Copy this from your SpringEdge account. It is stored on this PC only."
+                  }
                   rules={[
-                    { required: true, message: "SMS API key is required." },
+                    {
+                      required: !apiKeySaved,
+                      message: "SMS API key is required.",
+                    },
                   ]}
                 >
                   <Input.Password
-                    placeholder="Enter your SMS provider API key"
+                    placeholder={
+                      apiKeySaved
+                        ? "Leave empty to keep the saved key"
+                        : "Enter your SpringEdge API key"
+                    }
                     size="large"
                     className="rounded-xl"
                   />
@@ -239,6 +253,7 @@ function AppSetupPage() {
                 <Form.Item
                   name="senderId"
                   label="Sender ID"
+                  extra="The sender name approved on your SpringEdge account. Parents see this as the SMS sender."
                   rules={[
                     { required: true, message: "Sender ID is required." },
                   ]}
@@ -273,6 +288,7 @@ function AppSetupPage() {
                 <Form.Item
                   name="smsUrl"
                   label="SMS Gateway URL"
+                  extra="Use the send URL from SpringEdge. Leave the default if your account uses the standard gateway."
                   rules={[
                     {
                       required: true,

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AppSettingApiService } from "../service/AppSettingApiService";
+import { AuthApiService } from "../service/AuthApiService";
 import type { AppSettingResponse } from "../types/appSetting";
 import { AuthContext, type User } from "./authContext";
 
@@ -16,7 +17,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
       const data = res.data;
-      const isSetupComplete = !!(data.smsApiKey && data.senderId && data.orgName);
+      const isSetupComplete = !!(data.smsApiKeySet && data.senderId && data.orgName);
       if (!isSetupComplete) {
         setAppSetting(null);
         return;
@@ -31,10 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const initializeApp = async () => {
       try {
-        const stored = localStorage.getItem("user");
-        if (stored) {
-          setUser(JSON.parse(stored));
-        }
+        localStorage.removeItem("user");
         await checkIsAppSettingPresent();
       } catch (error) {
         console.log(error);
@@ -47,12 +45,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = (userData: User) => {
     setUser(userData);
-    localStorage.setItem("user", JSON.stringify(userData));
   };
 
   const logout = () => {
+    AuthApiService.logout().catch((error) => console.log(error));
     setUser(null);
-    localStorage.removeItem("user");
   };
 
   return (

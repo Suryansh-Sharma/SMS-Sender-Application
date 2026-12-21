@@ -5,10 +5,12 @@ import {
   getBackupDir,
   restoreFrom,
 } from "../services/backupService.js";
+import { requireAdmin } from "../session.js";
 
 export const backupHandler = () => {
   ipcMain.handle("backup:backupNow", async (event) => {
     try {
+      requireAdmin();
       const win = BrowserWindow.fromWebContents(event.sender);
       const today = new Date().toLocaleDateString("sv-SE", {
         timeZone: "Asia/Kolkata",
@@ -35,6 +37,7 @@ export const backupHandler = () => {
 
   ipcMain.handle("backup:restore", async (event) => {
     try {
+      requireAdmin();
       const win = BrowserWindow.fromWebContents(event.sender);
       const { canceled, filePaths } = await dialog.showOpenDialog(win, {
         filters: [{ name: "SQLite Database", extensions: ["db"] }],
@@ -74,6 +77,7 @@ export const backupHandler = () => {
 
   ipcMain.handle("backup:openFolder", async () => {
     try {
+      requireAdmin();
       const dir = getBackupDir();
       fs.mkdirSync(dir, { recursive: true });
       const result = await shell.openPath(dir);

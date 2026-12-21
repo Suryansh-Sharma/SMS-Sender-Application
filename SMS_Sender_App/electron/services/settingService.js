@@ -4,10 +4,14 @@ import { telegramService } from "./telegramService.js";
 const TOKEN_PATTERN = /^\d+:[A-Za-z0-9_-]{30,}$/;
 const CHAT_ID_PATTERN = /^-?\d+$/;
 
-// The token is only kept in the main process; never send it to the renderer.
-const hideTelegramToken = (setting) => {
-  const { telegramBotToken, ...rest } = setting;
-  return { ...rest, telegramBotTokenSet: !!telegramBotToken };
+// Secrets stay in the main process. The renderer only learns whether they are saved.
+const hideSecrets = (setting) => {
+  const { telegramBotToken, smsApiKey, ...rest } = setting;
+  return {
+    ...rest,
+    telegramBotTokenSet: !!telegramBotToken,
+    smsApiKeySet: !!smsApiKey,
+  };
 };
 
 export const settingService = {
@@ -25,7 +29,14 @@ export const settingService = {
       settingsLastUpdatedBy,
     } = payload;
 
-    if (!smsApiKey?.trim()) {
+    const existingKey = (() => {
+      try {
+        return settingRepo.getSettings()?.smsApiKey;
+      } catch {
+        return null;
+      }
+    })();
+    if (!smsApiKey?.trim() && !existingKey) {
       throw new Error("SMS API Key is required.");
     }
 
@@ -53,7 +64,7 @@ export const settingService = {
       throw new Error("Sender ID is too long.");
     }
     return settingRepo.saveSettings({
-      smsApiKey: smsApiKey.trim(),
+      smsApiKey: smsApiKey?.trim() || null,
       senderId: senderId.trim(),
       smsUrl: smsUrl.trim(),
       orgName: orgName.trim(),
@@ -107,6 +118,20 @@ export const settingService = {
     settingRepo.markDailySummarySent(day);
   },
 
+  resolveTelegramToken: (botToken) => {
+    const token = botToken?.trim() || settingRepo.getSettings()?.telegramBotToken;
+    if (!token) throw new Error("Enter the bot token first.");
+    if (!TOKEN_PATTERN.test(token)) {
+      throw new Error("Bot token looks invalid. Copy it again from @BotFather.");
+    }
+    return token;
+  },
+
+  findTelegramChats: async ({ botToken }) => {
+    const token = settingService.resolveTelegramToken(botToken);
+    return telegramService.findChats(token);
+  },
+
   // An empty token means "test with the saved one".
   testTelegram: async ({ botToken, chatId }) => {
     const token = botToken?.trim() || settingRepo.getSettings()?.telegramBotToken;
@@ -129,7 +154,7 @@ export const settingService = {
   },
 
   // For the renderer: same as getSetting, without the Telegram token.
-  getSettingForUi: () => hideTelegramToken(settingService.getSetting()),
+  getSettingForUi: () => hideSecrets(settingService.getSetting()),
 
   getSetting: () => {
     const setting = settingRepo.getSettings();

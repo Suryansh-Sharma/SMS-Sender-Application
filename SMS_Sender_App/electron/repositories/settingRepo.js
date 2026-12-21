@@ -16,9 +16,16 @@ export const settingRepo = {
     if (!safeStorage.isEncryptionAvailable()) {
       throw new Error("OS encryption is not available on this system.");
     }
-    const encryptedKey = safeStorage
-      .encryptString(smsApiKey)
-      .toString("base64");
+    // Empty means keep the key already saved. The first save still needs a key.
+    const encryptedKey = smsApiKey
+      ? safeStorage.encryptString(smsApiKey).toString("base64")
+      : null;
+    if (!encryptedKey) {
+      const existing = db.prepare(`SELECT smsApiKey FROM app_setting WHERE id = 1`).get();
+      if (!existing?.smsApiKey) {
+        throw new Error("SMS API Key is required.");
+      }
+    }
 
     return db
       .prepare(
@@ -44,7 +51,7 @@ export const settingRepo = {
           ?
 
         )ON CONFLICT(id) DO UPDATE SET
-          smsApiKey = excluded.smsApiKey,
+          smsApiKey = COALESCE(excluded.smsApiKey, app_setting.smsApiKey),
           senderId  = excluded.senderId,
           smsUrl = excluded.smsUrl,
           orgName = excluded.orgName,
