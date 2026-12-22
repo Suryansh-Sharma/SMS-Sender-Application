@@ -20,6 +20,7 @@ import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
 import { runDailyBackup } from "./services/backupService.js";
 import { runCleanup } from "./services/cleanupService.js";
 import { checkDailySummary } from "./services/dailySummaryService.js";
+import { startAutoUpdate } from "./services/updateService.js";
 import { runDlrCatchup } from "./services/dlrCatchupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -102,6 +103,7 @@ app.whenReady().then(async () => {
 
     // create app window
     createWindow();
+    startAutoUpdate(() => mainWindow);
 
     // Fire-and-forget: once-per-day online backup (keeps last 7).
     runDailyBackup().catch((err) => console.error("Daily backup failed:", err));

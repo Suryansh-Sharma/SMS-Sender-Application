@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "build": "vite build && electron-builder",
     "build:win": "vite build && electron-builder --win --x64",
+    "release": "vite build && electron-builder --win --x64 --publish always",
     "postinstall": "electron-builder install-app-deps"
   },
   "build": {
@@ -52,6 +53,11 @@
       "uninstallerIcon": "build/nps-bg-removed.ico",
       "installerHeaderIcon": "build/nps-bg-removed.ico",
       "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Suryansh-Sharma",
+      "repo": "SMS-Sender-Application"
     }
   },
   "dependencies": {
@@ -62,6 +68,7 @@
     "axios": "^1.16.1",
     "better-sqlite3": "^12.9.0",
     "electron-log": "^5.4.4",
+    "electron-updater": "^6.8.11",
     "react": "^19.2.4",
     "react-apexcharts": "^2.1.0",
     "react-dom": "^19.2.4",
