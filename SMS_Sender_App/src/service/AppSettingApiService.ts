@@ -1,6 +1,7 @@
 import type {
   AppSettingApiResponse,
   AppSettingPayload,
+  TelegramChat,
   TelegramSettingPayload,
   TelegramTestPayload,
   ValidatedSettingResponse,
@@ -28,6 +29,19 @@ export const AppSettingApiService = {
       throw new Error(res.message || "Telegram test failed.");
     }
   },
+  findTelegramChats: async (botToken?: string): Promise<TelegramChat[]> => {
+    const res = await window.api.findTelegramChats({ botToken });
+    if (!res.success) {
+      throw new Error(res.message || "Could not find a chat ID.");
+    }
+    return res.data ?? [];
+  },
+  openTelegramChatIdPage: async (botToken?: string) => {
+    const res = await window.api.openTelegramChatIdPage({ botToken });
+    if (!res.success) {
+      throw new Error(res.message || "Could not open the chat ID page.");
+    }
+  },
   saveRetentionDays: async (days: number) => {
     const res = await window.api.saveRetentionDays(days);
     if (!res.success) {
@@ -43,7 +57,7 @@ export const AppSettingApiService = {
     if (!setting.success) {
       throw new Error("Unable to get setting, Please Contact Admin.");
     }
-    if (!setting.data?.smsApiKey) {
+    if (!setting.data?.smsApiKeySet) {
       throw new Error("Sms Api Key Missing, Please Contact Admin.");
     }
     if (!setting.data?.senderId) {
@@ -53,7 +67,6 @@ export const AppSettingApiService = {
       throw new Error("Sms Url is Missing, Please Contact Admin.");
     }
     return {
-      smsApiKey: setting.data.smsApiKey,
       senderId: setting.data.senderId,
       smsUrl: setting.data.smsUrl,
     };

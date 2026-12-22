@@ -46,6 +46,8 @@ const AllUsersPage = () => {
       setLoading(true);
       const res = await UserApiService.getAll();
       setUsers(res);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "Unable to load users.");
     } finally {
       setLoading(false);
     }

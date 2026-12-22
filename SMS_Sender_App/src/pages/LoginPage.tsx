@@ -42,7 +42,8 @@ export const LoginPage = () => {
             Welcome back
           </Title>
           <Text className="text-slate-500 font-medium">
-            Please enter your details to sign in
+            Sign in with the username your administrator gave you. On a new
+            installation, use the admin account that came with the software.
           </Text>
         </div>
 

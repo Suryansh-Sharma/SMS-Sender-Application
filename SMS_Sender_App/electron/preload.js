@@ -54,6 +54,12 @@ contextBridge.exposeInMainWorld("api", {
   testTelegramConnection: (payload) =>
     ipcRenderer.invoke("telegram:testConnection", payload),
 
+  findTelegramChats: (payload) =>
+    ipcRenderer.invoke("telegram:findChats", payload),
+
+  openTelegramChatIdPage: (payload) =>
+    ipcRenderer.invoke("telegram:openChatIdPage", payload),
+
   getCurrentSmsCredit: () => ipcRenderer.invoke("sms:getCurrentCredit"),
 
   sendSms: (payload) => ipcRenderer.invoke("sms:sendMessage", payload),
@@ -82,10 +88,14 @@ contextBridge.exposeInMainWorld("api", {
 
   getAppVersion: () => ipcRenderer.invoke("app:getVersion"),
 
-  saveRetentionDays: (days) => ipcRenderer.invoke("setting:saveRetention", days),
+  saveRetentionDays: (days) =>
+    ipcRenderer.invoke("setting:saveRetention", days),
 
   onCleanupDone: (callback) =>
     ipcRenderer.on("cleanup:done", (_, data) => callback(data)),
 
   offCleanupDone: () => ipcRenderer.removeAllListeners("cleanup:done"),
+
+  getSession: () => ipcRenderer.invoke("user:getSession"),
+  logout: () => ipcRenderer.invoke("user:logout"),
 });

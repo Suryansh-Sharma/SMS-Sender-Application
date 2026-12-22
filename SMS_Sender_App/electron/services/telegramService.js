@@ -68,6 +68,30 @@ export const telegramService = {
     sendText(token, chatId, "✅ NPS Communication Manager connected."),
 
   /**
+   * Chats that have already messaged this bot. Telegram only returns recent
+   * updates, so the person must send /start (or a group message) first.
+   */
+  findChats: async (token) => {
+    const updates = await callTelegram(token, "getUpdates", {}, true);
+    const chats = new Map();
+    for (const update of updates || []) {
+      const chat =
+        update.message?.chat ||
+        update.channel_post?.chat ||
+        update.my_chat_member?.chat;
+      if (chat?.id == null) continue;
+      const id = String(chat.id);
+      const title =
+        chat.title ||
+        [chat.first_name, chat.last_name].filter(Boolean).join(" ") ||
+        chat.username ||
+        id;
+      chats.set(id, { id, title, type: chat.type || "chat" });
+    }
+    return [...chats.values()];
+  },
+
+  /**
    * Sent once after a campaign finishes.
    * campaign: { campaign_id, category, message, sent_by, total_recipients,
    *             total_token_used, failed_count, status, springedge_group_id }

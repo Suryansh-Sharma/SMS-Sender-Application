@@ -1,6 +1,7 @@
 import type {
   AppSettingPayload,
   SimpleResult,
+  TelegramChatsResult,
   TelegramSettingPayload,
   TelegramTestPayload,
 } from "./appSetting";
@@ -118,6 +119,12 @@ declare global {
       testTelegramConnection: (
         payload: TelegramTestPayload,
       ) => Promise<SimpleResult>;
+      findTelegramChats: (payload: {
+        botToken?: string;
+      }) => Promise<TelegramChatsResult>;
+      openTelegramChatIdPage: (payload: {
+        botToken?: string;
+      }) => Promise<SimpleResult>;
       getCurrentSmsCredit: () => Promise<{
         success: boolean;
         data?: number;
@@ -185,9 +192,15 @@ declare global {
 
       saveRetentionDays: (days: number) => Promise<SimpleResult>;
       onCleanupDone: (
-        callback: (data: { deleted: number; backupPath: string | null }) => void,
+        callback: (data: {
+          deleted: number;
+          backupPath: string | null;
+        }) => void,
       ) => void;
       offCleanupDone: () => void;
+
+      getSession: () => Promise<{ success: boolean; user: User | null }>;
+      logout: () => Promise<{ success: boolean }>;
     };
   }
 }
