@@ -10,7 +10,7 @@ npm run dev
 npm run build:win
 ```
 
-`src/data/Sms_Template.json` is git-ignored and must be present before the app will start.
+`src/data/Sms_Template.json` must be present before the app will start. The packaged installer includes this file.
 
 | Command | What it does |
 | --- | --- |
@@ -18,4 +18,4 @@ npm run build:win
 | `npm start` | Electron against the built `dist/` folder |
 | `npm run lint` | ESLint |
 | `npm run build:win` | Windows x64 installer in `dist-installer/` |
-| `npm run release` | Build and publish a GitHub release. Needs `GH_TOKEN` on the publishing machine only. |
+| `npm run release` | Build and publish a GitHub release. Needs `GH_TOKEN` on the publishing machine only. Publish the draft release on GitHub afterwards. |

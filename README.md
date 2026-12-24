@@ -126,7 +126,7 @@ npm install
 npm run dev
 ```
 
-`src/data/Sms_Template.json` is git-ignored. The app will not start without that file.
+The saved SMS templates live in `src/data/Sms_Template.json`. The packaged app needs that file to start.
 
 | Command | What it does |
 | --- | --- |
@@ -136,7 +136,7 @@ npm run dev
 | `npm run build:win` | Windows x64 installer in `dist-installer/` |
 | `npm run release` | Build the installer and publish a GitHub release |
 
-`npm run release` needs a GitHub token in `GH_TOKEN` on the machine that publishes the release. Do not put that token in the client installer, `SETUP.html`, or this README.
+`npm run release` needs a GitHub token in `GH_TOKEN` on the machine that publishes the release. electron-builder creates a draft release. Publish that draft on GitHub, or installed apps will not see the update. Do not put the token in the client installer, `SETUP.html`, or this README.
 
 More detail:
 
@@ -164,7 +164,7 @@ More detail:
 | | |
 | --- | --- |
 | Application name | NPS Communication Manager |
-| Version | 1.1.0 |
+| Version | 1.1.1 |
 | App ID | `com.nps.communicationmanager` |
 | Platform | Windows x64 |
 | SMS provider | SpringEdge |
