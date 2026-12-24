@@ -28,6 +28,8 @@ latest.yml
 
 # Application Runtime Data
 data/
+!src/data/
+!src/data/Sms_Template.json
 uploads/
 temp/
 
@@ -70,4 +72,3 @@ electron-debug.log
 .pnpm-store
 
 electron/database/*.db
-/src/data/Sms_Template.json
