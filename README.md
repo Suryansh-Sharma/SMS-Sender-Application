@@ -1,216 +1,185 @@
-# SMS Sender Pulse
+# NPS Communication Manager
 
-A modern desktop application for bulk SMS management designed for schools and educational institutions. SMS Sender Pulse enables administrators and staff to send personalized SMS campaigns, manage message templates, track delivery status, and monitor SMS credits from a simple desktop interface.
+Windows desktop app for schools. Staff send bulk SMS notices, alerts, and parent messages through the **SpringEdge** SMS gateway. Campaign history stays on the computer. Internet is used to send SMS, check delivery, and send optional Telegram reports.
 
-## Overview
+The installed product name is **NPS Communication Manager**. Older notes may still say SMS Sender Pulse.
 
-SMS Sender Pulse is an Electron-based desktop application built for speed, reliability, and ease of use. It integrates with the Spring Edge SMS Gateway and provides a complete communication management solution for schools.
+![First-day setup: sign in, App Setting, Excel file, send SMS, then check delivery](SMS_Sender_App/setup-flow.png)
 
-### Key Benefits
+## What it does
 
-* Send SMS messages to hundreds of recipients in seconds
-* Import recipient data from Excel or CSV files
-* Track campaign delivery status
-* Manage multiple users with role-based permissions
-* Store campaign history locally using SQLite
-* Monitor SMS credits in real time
-* Secure authentication and user management
-
----
+- Send one campaign to many parents from an Excel or CSV file
+- Use saved SMS templates, or type a custom message
+- See who received the SMS, who is still pending, and who failed
+- Export a campaign's recipient list as CSV
+- Watch credits, today's sends, and the delivery rate for the last 7 days
+- Give each staff member a login, with admin-only settings
+- Optionally send a Telegram report after a campaign, and a daily summary
+- Back up the local database, and remove campaigns older than the retention period
 
 ## Features
 
-### Bulk SMS Campaigns
+### Bulk SMS
 
-Send personalized SMS messages to large recipient lists using Excel or CSV uploads.
+Upload an Excel or CSV file. The phone column can be named `mobile`, `Mobile`, `Phone`, or `Contact`. A `Name` column is optional. Numbers must be 10-digit Indian mobile numbers. Duplicates and invalid numbers are skipped.
 
-### SMS Templates
+The app checks the SpringEdge credit balance and the daily SMS limit before sending. Messages go out in batches, and the Send SMS screen shows progress.
 
-Create and reuse predefined templates for common school communications such as:
+### Templates
 
-* Fee reminders
-* Examination notifications
-* Event announcements
-* Result declarations
-* Parent communications
+Saved templates cover common school messages, such as fee reminders, exam notices, events, and results. A template can include fields such as a name. Staff can also send a custom message.
 
-### Message History
+### Delivery and history
 
-Maintain a complete audit trail of all SMS campaigns, including:
+**Message History** lists every campaign. For each campaign you can:
 
-* Delivery status
-* Timestamps
-* Failed messages
-* Campaign statistics
+- Refresh the delivery report from SpringEdge
+- Open the recipient list and see each number's status
+- Export that list as CSV
 
-### Multi-User Access
+If the app was closed before delivery reports arrived, it catches up the next time it starts.
 
-Role-based access control with:
+### Dashboard
 
-* **ADMIN** – Full access to users, settings, campaigns, and reports
-* **USER** – Access to SMS sending and campaign history
+The home screen shows campaign totals, SMS sent today, remaining credits, recent campaigns, and the delivery rate for the last 7 days. Charts cover daily and monthly usage, topics, categories, staff activity, peak days, and failures.
 
-### Offline-First Architecture
+### Users and roles
 
-All application data is stored locally using SQLite, ensuring:
+| Role | Can do |
+| --- | --- |
+| **ADMIN** | Send SMS, view history, manage users, change app settings, back up or restore the database |
+| **USER** | Send SMS, view history, and change their own password |
 
-* Fast performance
-* Offline access to history and reports
-* Reliable data storage
+An admin creates each staff account. The new user must change the temporary password on first login. The app stays signed in after a restart until someone logs out.
 
-### Dashboard & Reports
+### Telegram reports
 
-View real-time analytics including:
+Telegram is optional. An admin saves the bot token and chat ID in **App Setting**. After that, the app can send:
 
-* SMS credits balance
-* Campaign statistics
-* Daily SMS volume
-* Interactive charts and reports
+- A campaign report when a send finishes
+- A daily summary, only on days when at least one campaign was sent
 
-### Secure Authentication
+**Find chat ID** looks up chats that have already messaged the bot. A Telegram failure does not stop an SMS campaign.
 
-Security features include:
+### Backup and cleanup
 
-* Password hashing
-* Login protection
-* Session management
-* Mandatory password change on first login
+The database is backed up once a day. The last 7 daily backups are kept. An admin can also back up now, restore a backup, or open the backups folder.
 
-### Application Configuration
+Campaigns older than the retention period are written to the backups folder, then removed. The default is 90 days. **Never** keeps every campaign.
 
-Administrators can configure:
+### Updates
 
-* Spring Edge API credentials
-* Sender ID
-* SMS gateway settings
+The installed app checks this GitHub repository for a newer release. If one is found, it downloads in the background and asks whether to restart. Choosing **Later** installs the update the next time the app quits. Development runs do not check for updates.
 
-No code changes are required.
+## Requirements
 
----
+- Windows 10 or Windows 11, 64-bit
+- A SpringEdge SMS account, with an API key and sender ID
+- The DLT template ID for each saved template, if your gateway requires it
+- Internet access while sending SMS or refreshing delivery
 
-## Technology Stack
+## Install and first setup
 
-| Technology      | Purpose                            |
-| --------------- | ---------------------------------- |
-| Electron        | Cross-platform desktop application |
-| React 19        | User interface development         |
-| TypeScript      | Type-safe JavaScript               |
-| Tailwind CSS v4 | Styling framework                  |
-| Ant Design v6   | UI component library               |
-| Vite 8          | Build and development tooling      |
-| better-sqlite3  | Embedded local database            |
-| Spring Edge API | SMS gateway integration            |
-| ApexCharts      | Data visualization                 |
-| Axios           | HTTP client                        |
-| xlsx            | Excel file processing              |
-| React Router v7 | Routing and navigation             |
+School staff should use the installer and `SETUP.html` supplied with the app. The GitHub repository is the source code, not the client handoff pack.
 
----
+1. Run the Windows installer.
+2. Open **NPS Communication Manager**.
+3. Sign in with the admin account you were given.
+4. Change the password if the app asks.
+5. Open **App Setting** and save the school name, SpringEdge API key, sender ID, and gateway URL.
+6. Send a small test campaign, then check **Message History**.
 
-## Installation
+Telegram and extra staff accounts can wait until SMS sending works.
 
-### Prerequisites
+The database, backups, and logs stay in the Windows app-data folder for **NPS Communication Manager**:
 
-* Windows or Linux operating system
-* Active Spring Edge SMS account
-* Valid API key and Sender ID
+| Item | Location |
+| --- | --- |
+| Database | `%APPDATA%\NPS Communication Manager\app.db` |
+| Backups | `%APPDATA%\NPS Communication Manager\backups` |
+| Logs | `%APPDATA%\NPS Communication Manager\logs` |
 
-### Setup
+API keys and bot tokens are not written to the log file. After a key is saved, the settings screen does not show it again.
 
-1. Install the application.
-2. Launch SMS Sender Pulse.
-3. Log in using your assigned credentials.
-4. Change your password on first login.
-5. Navigate to **App Settings**.
-6. Enter your Spring Edge API Key and Sender ID.
-7. Save configuration.
+## Send a campaign
 
-The application is now ready to send SMS campaigns.
+1. Prepare an Excel file with a phone column. Example:
 
----
+| Mobile | Name |
+| --- | --- |
+| 9876543210 | Rahul |
+| 9123456789 | Priya |
 
-## Usage Guide
+2. Open **Send SMS**.
+3. Choose a template or write the message.
+4. Upload the file and check the preview.
+5. Confirm and send.
+6. Open **Message History** and refresh delivery.
 
-### Step 1: Login
+## For developers
 
-Sign in using your username and password.
+The app source lives in `SMS_Sender_App`.
 
-### Step 2: Configure SMS Gateway
+```bash
+cd SMS_Sender_App
+npm install
+npm run dev
+```
 
-Administrator users should:
+The saved SMS templates live in `src/data/Sms_Template.json`. The packaged app needs that file to start.
 
-1. Open **App Settings**
-2. Enter Spring Edge API credentials
-3. Configure Sender ID
-4. Save settings
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite on port 5173, then Electron with DevTools |
+| `npm start` | Electron against the built `dist/` folder |
+| `npm run lint` | ESLint |
+| `npm run build:win` | Windows x64 installer in `dist-installer/` |
+| `npm run release` | Build the installer and publish a GitHub release |
 
-### Step 3: Prepare Recipient List
+`npm run release` needs a GitHub token in `GH_TOKEN` on the machine that publishes the release. electron-builder creates a draft release. Publish that draft on GitHub, or installed apps will not see the update. Do not put the token in the client installer, `SETUP.html`, or this README.
 
-Create an Excel file with a column for the phone number and an optional `Name` column.
+More detail:
 
-The phone number column can be named **`Mobile`**, **`Phone`**, or **`Contact`** (case-insensitive).
+- [App overview](SMS_Sender_App/docs/APP_OVERVIEW.md)
+- [Changelog](SMS_Sender_App/CHANGELOG.md)
+- [Client setup pack notes](SMS_Sender_App/SETUP.md)
 
-The column should contain valid 10-digit Indian mobile numbers.
+## Technology
 
-Example:
+| Technology | Purpose |
+| --- | --- |
+| Electron | Windows desktop app |
+| React 19, TypeScript, Vite 8 | User interface |
+| Ant Design 6, Tailwind CSS 4 | Screens and layout |
+| better-sqlite3 | Local database |
+| SpringEdge | SMS gateway |
+| Telegram Bot API | Optional reports |
+| ApexCharts | Dashboard charts |
+| electron-log | Local log file |
+| electron-updater | GitHub release updates |
+| electron-builder | Windows installer |
 
-| Mobile     | Name    |
-| ---------- | ------- |
-| 9876543210 | Rahul   |
-| 9123456789 | Priya   |
-| 9988776655 | Anjali  |
+## Application information
 
-### Step 4: Send SMS Campaign
+| | |
+| --- | --- |
+| Application name | NPS Communication Manager |
+| Version | 1.1.1 |
+| App ID | `com.nps.communicationmanager` |
+| Platform | Windows x64 |
+| SMS provider | SpringEdge |
+| Database | SQLite |
+| License | Private / proprietary |
 
-1. Open **Send SMS**
-2. Select a template or compose a custom message
-3. Upload the Excel file
-4. Preview recipients
-5. Send campaign
+## Support
 
-### Step 5: Track Delivery
+**Suryansh Sharma**  
+[suryansh.sharma.dev@gmail.com](mailto:suryansh.sharma.dev@gmail.com)
 
-Navigate to **Message History** to view:
-
-* Campaign results
-* Delivery reports
-* Failed messages
-* Message logs
-
-### Step 6: Monitor Credits
-
-View remaining SMS credits directly from the Dashboard.
-
----
-
-## Application Information
-
-| Property         | Value                     |
-| ---------------- | ------------------------- |
-| Application Name | SMS Sender Pulse          |
-| Version          | 1.0.0                     |
-| App ID           | com.smssenderpro.app      |
-| Platform         | Windows / Linux           |
-| SMS Provider     | Spring Edge API           |
-| Database         | SQLite (better-sqlite3)   |
-| Build Tool       | Vite 8 + electron-builder |
-| License          | Private / Proprietary     |
-
----
-
-## Developer
-
-**Suryansh Sharma**
-Full-Stack Developer
-
-Organization: Self Developer
-
----
+If something goes wrong on a school PC, send the log file from the About page. Do not send API keys or bot tokens.
 
 ## License
 
-Private and Proprietary Software.
+Private and proprietary software. All rights reserved.
 
-All rights reserved.
-
-© 2026 SMS Sender Pulse
+© 2026 Suryansh Sharma
