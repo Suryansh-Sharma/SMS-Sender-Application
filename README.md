@@ -21,13 +21,13 @@ The installed product name is **NPS Communication Manager**. Older notes may sti
 
 ### Bulk SMS
 
-Upload an Excel or CSV file. The phone column can be named `mobile`, `Mobile`, `Phone`, or `Contact`. A `Name` column is optional. Numbers must be 10-digit Indian mobile numbers. Duplicates and invalid numbers are skipped.
+Upload an Excel or CSV file. The phone column can be named `Mobile`, `Phone`, or `Contact`. Extra spaces and capital letters are ignored. A `Name` column is optional. Numbers must be 10-digit Indian mobile numbers. Duplicates and invalid numbers are skipped. If the phone column is missing, the import stops with an error.
 
 The app checks the SpringEdge credit balance and the daily SMS limit before sending. Messages go out in batches, and the Send SMS screen shows progress.
 
 ### Templates
 
-Saved templates cover common school messages, such as fee reminders, exam notices, events, and results. A template can include fields such as a name. Staff can also send a custom message.
+Saved templates cover common school messages, such as fee reminders, exam notices, events, and results. A template can include fields such as a name. Staff can also send a custom message. An admin can replace the template list from **App Setting** with a CSV or Excel file that has `id`, `category`, `title`, and `message`. The `id` must be the DLT template ID.
 
 ### Delivery and history
 
@@ -126,7 +126,7 @@ npm install
 npm run dev
 ```
 
-The saved SMS templates live in `src/data/Sms_Template.json`. The packaged app needs that file to start.
+The first launch copies `src/data/Sms_Template.json` into the local database. After that, templates are read from SQLite. The packaged app still needs the JSON file for that first seed.
 
 | Command | What it does |
 | --- | --- |
@@ -164,7 +164,7 @@ More detail:
 | | |
 | --- | --- |
 | Application name | NPS Communication Manager |
-| Version | 1.1.1 |
+| Version | 1.2.0 |
 | App ID | `com.nps.communicationmanager` |
 | Platform | Windows x64 |
 | SMS provider | SpringEdge |

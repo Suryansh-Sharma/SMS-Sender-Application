@@ -26,6 +26,7 @@ import type {
 import TelegramSettingsCard from "../component/TelegramSettingsCard";
 import BackupRestoreCard from "../component/BackupRestoreCard";
 import DataManagementCard from "../component/DataManagementCard";
+import TemplateImportCard from "../component/TemplateImportCard";
 
 function AppSetupPage() {
   const { user, logout } = useAuth();
@@ -288,7 +289,7 @@ function AppSetupPage() {
                 <Form.Item
                   name="smsUrl"
                   label="SMS Gateway URL"
-                  extra="Use the send URL from SpringEdge. Leave the default if your account uses the standard gateway."
+                  extra="Use https://web.springedge.com with no slash at the end."
                   rules={[
                     {
                       required: true,
@@ -336,6 +337,8 @@ function AppSetupPage() {
             </div>
           </Form>
         </Card>
+
+        <TemplateImportCard />
 
         {/* Telegram needs the settings row, so it appears after the first save. */}
         {isUpdate && savedSetting && (

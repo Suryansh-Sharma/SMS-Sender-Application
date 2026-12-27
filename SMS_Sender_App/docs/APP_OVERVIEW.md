@@ -9,7 +9,7 @@ Windows desktop app that schools use to send bulk SMS (notices, alerts, reports,
 | | |
 |---|---|
 | Product name | NPS Communication Manager |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | App ID | `com.nps.communicationmanager` |
 | Author | Suryansh Sharma |
 | Platform | Windows x64 (NSIS installer, desktop + start-menu shortcut) |
@@ -26,7 +26,7 @@ Windows desktop app that schools use to send bulk SMS (notices, alerts, reports,
 | `npm run lint` | ESLint |
 | `npm run build:win` | `vite build` + electron-builder → `dist-installer/` |
 
-> `src/data/Sms_Template.json` is git-ignored. You must supply it before the app will build.
+> `src/data/Sms_Template.json` is the first-run seed. After that, templates live in SQLite.
 
 ---
 
@@ -118,7 +118,7 @@ sequenceDiagram
 
 | Step | Rule |
 |---|---|
-| Excel import | First sheet. Columns `Name` and `mobile` / `Mobile` / `Phone` / `Contact` |
+| Excel import | First sheet. Phone column `mobile` / `phone` / `contact`, any capital letters, extra spaces ignored. `Name` is optional. Missing phone column is an error |
 | Number validation | Strip non-digits, must match `^[6-9]\d{9}$`, duplicates removed. Invalid numbers are skipped with a warning |
 | Segments | GSM-7: 160 chars (153 per part when multipart) · Unicode: 70 (67 per part) |
 | Credits needed | `recipients × segments`, checked against SpringEdge balance |
@@ -199,6 +199,7 @@ sequenceDiagram
 | Users | `user:login`, `user:getAll`, `user:createNewUser`, `user:resetPassword`, `user:updatePassword` |
 | Settings | `settings:getSettings`, `setting:saveSetting` |
 | SMS | `sms:getCurrentCredit`, `sms:sendMessage`, `sms:getDeliveryReport`, `sms:progress` (event) |
+| Templates | `templates:getAll`, `templates:import` (admin) |
 | History | `message-history:getPaginated` |
 | Stats | `stats:getDashboardStats`, `getRecentMessages`, `getMostActiveUsers`, `getMonthlyUserActivity`, `getMonthlyTopicTrends`, `getWeeklyTopicTrends`, `getTopicFrequency`, `getDailyUsage`, `getMonthlyUsage`, `getPeakUsageDays`, `getDeliveryOverview`, `getFailureTrend`, `getTopCommunicationCategory` |
 
@@ -208,7 +209,7 @@ sequenceDiagram
 
 - Passwords are stored and compared in plain text. The default admin and default user passwords are hard-coded in `initAdmin.js` / `userRepo.js`.
 - The session is just the user object in `localStorage`. Role checks happen only in the React router, and IPC handlers don't verify the caller.
-- `src/data/Sms_Template.json` is git-ignored, so a fresh clone can't build without it.
+- Templates are stored in `sms_templates`. `src/data/Sms_Template.json` is copied in only when that table is empty.
 - `app.setName` uses `productName` from `package.json` (`NPS Communication Manager`). That is also the `%APPDATA%` folder. A database created under the old name `SMS Sender Pro` is not opened automatically.
 - The window icon is `build/nps-bg-removed.ico`.
 - `App.tsx` calls `getCurrentSmsCredit()` in a `useEffect` with no dependency array, so it runs on every render.
