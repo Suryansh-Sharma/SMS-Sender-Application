@@ -92,6 +92,7 @@
       <header>
         <h1>NPS Communication Manager</h1>
         <p class="muted">Setup guide for the person installing the app on a Windows PC. Follow the steps in order. You do not need to edit any code.</p>
+        <p>This installer is <strong>NPS Communication Manager</strong>. It does not upgrade SMS Sender Pro. The client starts with a new database. Old SMS Sender Pro users, settings, and history do not appear in this app.</p>
         <p>Keep this file, the installer, and <code>setup-flow.png</code> in the same folder. Open this file in Chrome, Edge, or a phone browser.</p>
       </header>
 
@@ -123,6 +124,7 @@
           <li>Double-click the installer.</li>
           <li>If Windows says <strong>Windows protected your PC</strong>, click <strong>More info</strong>, then <strong>Run anyway</strong>. This warning appears because the installer is not code-signed.</li>
           <li>Finish the installer and open <strong>NPS Communication Manager</strong>.</li>
+          <li>SMS Sender Pro can stay on the PC. This is a different app, with its own login and data.</li>
           <li>The PC needs internet to send SMS and to check delivery.</li>
         </ol>
       </section>
@@ -145,7 +147,7 @@
           <li>Enter the organization name. Phone, email, and address are optional.</li>
           <li>Paste the SMS API key.</li>
           <li>Enter the Sender ID. Parents see this as the SMS sender.</li>
-          <li>Paste the SMS gateway URL.</li>
+          <li>Paste the SMS gateway URL. Use <code>https://web.springedge.com</code> with no slash at the end.</li>
           <li>Enter the daily SMS limit.</li>
           <li>Save. Log out and sign in again if the app asks you to.</li>
         </ol>
@@ -153,7 +155,20 @@
       </section>
 
       <section>
-        <h2>4. Add staff users</h2>
+        <h2>4. Import DLT templates</h2>
+        <p>The first launch already has a starter template list. If this folder includes the school's DLT template file, an admin should import it before sending.</p>
+        <ol>
+          <li>Open <strong>App Setting</strong>.</li>
+          <li>Find <strong>SMS Templates</strong>.</li>
+          <li>Click <strong>Import templates</strong>.</li>
+          <li>Choose the CSV or Excel file. It needs the columns <code>id</code>, <code>category</code>, <code>title</code>, and <code>message</code>.</li>
+          <li>The <code>id</code> must be the DLT template ID. Import replaces the current template list.</li>
+          <li>Open <strong>Send SMS</strong> to use the new templates.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>5. Add staff users</h2>
         <ol>
           <li>Open <strong>All Users</strong>.</li>
           <li>Create one account for each person who will send SMS.</li>
@@ -163,7 +178,7 @@
       </section>
 
       <section>
-        <h2>5. Prepare the Excel file</h2>
+        <h2>6. Prepare the Excel file</h2>
         <ol>
           <li>Put phone numbers in a column named <code>mobile</code>. <code>Mobile</code>, <code>Phone</code>, or <code>Contact</code> also works.</li>
           <li>Use 10-digit Indian mobile numbers.</li>
@@ -173,7 +188,7 @@
       </section>
 
       <section>
-        <h2>6. Send SMS</h2>
+        <h2>7. Send SMS</h2>
         <ol>
           <li>Click <strong>Send SMS</strong>.</li>
           <li>Pick a template, or write the message.</li>
@@ -184,7 +199,7 @@
       </section>
 
       <section>
-        <h2>7. Telegram reports (optional)</h2>
+        <h2>8. Telegram reports (optional)</h2>
         <p>Skip this section if the school does not want Telegram messages. The bot name and bot token are filled in at the top of this guide. The chat ID is different for each person or group, so the client finds it during setup.</p>
 
         <h3>What the chat ID is</h3>
@@ -220,18 +235,18 @@
       </section>
 
       <section>
-        <h2>8. Everyday use</h2>
+        <h2>9. Everyday use</h2>
         <ul>
           <li><strong>Home</strong> shows credits, campaigns, and reports.</li>
           <li><strong>Send SMS</strong> sends a campaign.</li>
           <li><strong>Message History</strong> shows delivery.</li>
           <li><strong>About</strong> explains the app and has <strong>Open log folder</strong>.</li>
-          <li>An admin uses <strong>App Setting</strong> for school details, SMS, Telegram, backup, and how long old campaigns are kept.</li>
+          <li>An admin uses <strong>App Setting</strong> for school details, SMS, DLT templates, Telegram, backup, and how long old campaigns are kept.</li>
         </ul>
       </section>
 
       <section>
-        <h2>9. Backup</h2>
+        <h2>10. Backup</h2>
         <p>The app keeps backups on this PC. An admin can also save a copy to a USB drive from App Setting. Do not delete the app data unless you have a backup. Campaign history is stored on this computer.</p>
       </section>
 
@@ -239,7 +254,8 @@
         <h2>If something goes wrong</h2>
         <ol>
           <li>Check that the PC is connected to the internet.</li>
-          <li>Check that the API key, sender ID, and gateway URL match this guide.</li>
+          <li>Check that the API key, sender ID, and gateway URL match this guide. The gateway URL must have no slash at the end.</li>
+          <li>If Send SMS shows the wrong templates, import the DLT template file again from App Setting.</li>
           <li>For Telegram, confirm the bot received <code>/start</code> before finding the chat ID.</li>
           <li>Open <strong>About</strong> and click <strong>Open log folder</strong>.</li>
           <li>Send the log file to <a href="mailto:suryansh.sharma.dev@gmail.com">suryansh.sharma.dev@gmail.com</a>. The log does not contain the API key or the bot token.</li>

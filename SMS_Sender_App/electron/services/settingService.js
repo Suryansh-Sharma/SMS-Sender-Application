@@ -4,6 +4,8 @@ import { telegramService } from "./telegramService.js";
 const TOKEN_PATTERN = /^\d+:[A-Za-z0-9_-]{30,}$/;
 const CHAT_ID_PATTERN = /^-?\d+$/;
 
+const normalizeSmsUrl = (url) => String(url ?? "").trim().replace(/\/+$/, "");
+
 // Secrets stay in the main process. The renderer only learns whether they are saved.
 const hideSecrets = (setting) => {
   const { telegramBotToken, smsApiKey, ...rest } = setting;
@@ -66,7 +68,7 @@ export const settingService = {
     return settingRepo.saveSettings({
       smsApiKey: smsApiKey?.trim() || null,
       senderId: senderId.trim(),
-      smsUrl: smsUrl.trim(),
+      smsUrl: normalizeSmsUrl(smsUrl),
       orgName: orgName.trim(),
       orgPhone: orgPhone?.trim() || null,
       orgEmail: orgEmail?.trim() || null,
@@ -160,6 +162,9 @@ export const settingService = {
     const setting = settingRepo.getSettings();
     if (!setting) {
       throw new Error("Setting is not present");
+    }
+    if (setting.smsUrl) {
+      setting.smsUrl = normalizeSmsUrl(setting.smsUrl);
     }
     return setting;
   },

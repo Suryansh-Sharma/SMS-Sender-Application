@@ -14,6 +14,7 @@ import { reportHandler } from "./controllers/reportHandler.js";
 import { settingHandler } from "./controllers/settingHandlers.js";
 import { isSending, smsHandler } from "./controllers/smsHandler.js";
 import { statsHandler } from "./controllers/statsHandler.js";
+import { templateHandler } from "./controllers/templateHandler.js";
 import { intAdmin } from "./db/initAdmin.js";
 import { restoreSession } from "./session.js";
 import { messageHistoryRepo } from "./repositories/messageHistoryRepo.js";
@@ -21,6 +22,7 @@ import { runDailyBackup } from "./services/backupService.js";
 import { runCleanup } from "./services/cleanupService.js";
 import { checkDailySummary } from "./services/dailySummaryService.js";
 import { startAutoUpdate } from "./services/updateService.js";
+import { templateService } from "./services/templateService.js";
 import { runDlrCatchup } from "./services/dlrCatchupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -82,6 +84,7 @@ app.whenReady().then(async () => {
   try {
     // init default admin
     await intAdmin();
+    templateService.seedIfEmpty();
     restoreSession();
 
     // Campaigns still SENDING were cut off by a close or crash.
@@ -96,6 +99,7 @@ app.whenReady().then(async () => {
     statsHandler();
     settingHandler();
     smsHandler();
+    templateHandler();
     reportHandler();
     backupHandler();
     logHandler();

@@ -11,6 +11,7 @@
 |---|---|
 | **Milestone 1 (first release, ASAP)** | A1 – A6, C1 – C4 |
 | Milestone 2 | A7 – A9, C5 – C7 |
+| Client delivery | D1 Excel headers, D2 templates in the database |
 | When WhatsApp access is ready | B1 – B4 |
 
 ---
@@ -875,6 +876,30 @@ export const verifyPassword = (plain, stored) => {
 
 ---
 
+# Client delivery (before WhatsApp)
+
+The client still runs SMS Sender Pro. First delivery is a new NPS Communication Manager install. See [DELIVERY_PLAN.md](DELIVERY_PLAN.md).
+
+## D1: Excel / CSV contact headers
+
+| | |
+|---|---|
+| **Who** | 🤖 **AI** |
+| **Branch** | `feature/client-delivery` |
+
+Trim spaces and ignore capital letters on `Mobile`, `Phone`, `Contact`, and `Name`. If no phone column is found, show an error and import nothing.
+
+## D2: Templates in SQLite + CSV import
+
+| | |
+|---|---|
+| **Who** | 🤖 **AI** |
+| **Branch** | `feature/client-delivery` |
+
+Store templates in `sms_templates`. Seed from `src/data/Sms_Template.json` only when the table is empty. Admin CSV/Excel import replaces the list. Keep DLT ids as strings.
+
+---
+
 # Part B: WhatsApp (after client + SpringEdge sign-off)
 
 ## B0: Prerequisites from client & SpringEdge
@@ -1037,6 +1062,8 @@ Success → `{ "messages": [ { "id": "wamid.xxx" } ] }`. Errors (Meta style) →
 | C5 | Hash passwords | 🧑 You | 2 h | M2 |
 | C6 | Role checks in main process | 🧑 You | 2 h | M2 |
 | C7 | Auto-update | 🤖 AI | 2–3 h | M2 |
+| D1 | Excel / CSV contact headers | 🤖 AI | 1 h | Delivery |
+| D2 | Templates in SQLite + CSV import | 🤖 AI | 3 h | Delivery |
 | B0 | Client + SpringEdge questions | You (talk) | — | **start now** |
 | B1 | WA settings | 🤖 AI | 2 h | after B0 |
 | B2 | WA send handler | 🧑 You | 3–4 h | after B0 |

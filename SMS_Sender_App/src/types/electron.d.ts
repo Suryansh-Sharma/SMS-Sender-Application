@@ -201,6 +201,30 @@ declare global {
 
       getSession: () => Promise<{ success: boolean; user: User | null }>;
       logout: () => Promise<{ success: boolean }>;
+
+      getTemplates: () => Promise<{
+        success: boolean;
+        data?: Array<{
+          id: string;
+          category: string;
+          title: string;
+          message: string;
+          variables?: string[];
+        }>;
+        message?: string;
+      }>;
+      importTemplates: (
+        rows: Array<{
+          id: string;
+          category: string;
+          title: string;
+          message: string;
+        }>,
+      ) => Promise<{
+        success: boolean;
+        data?: { count: number };
+        message?: string;
+      }>;
     };
   }
 }

@@ -98,4 +98,7 @@ contextBridge.exposeInMainWorld("api", {
 
   getSession: () => ipcRenderer.invoke("user:getSession"),
   logout: () => ipcRenderer.invoke("user:logout"),
+
+  getTemplates: () => ipcRenderer.invoke("templates:getAll"),
+  importTemplates: (rows) => ipcRenderer.invoke("templates:import", rows),
 });

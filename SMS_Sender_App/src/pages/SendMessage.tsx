@@ -19,15 +19,8 @@ import * as XLSX from "xlsx";
 import { LoadingComponent } from "../component/LoadingComponent";
 import { useAuth } from "../context/useAuth";
 import { SmsSpiApiService } from "../service/SmsApiService";
-import templatesData from "../data/Sms_Template.json";
-
-type Template = {
-  id: number;
-  category: string;
-  title: string;
-  message: string;
-  variables?: string[];
-};
+import { TemplateApiService } from "../service/TemplateApiService";
+import type { SmsTemplate } from "../types/template";
 type Recipient = {
   id?: number;
   name?: string;
@@ -37,16 +30,16 @@ type Recipient = {
 
 const { TextArea } = Input;
 
-const CATEGORIES = [...new Set(templatesData.templates.map((t) => t.category))];
-
 function SendMessage() {
   const { user } = useAuth();
-  const templates = templatesData.templates as Template[];
+  const [templates, setTemplates] = useState<SmsTemplate[]>([]);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [messageText, setMessageText] = useState("");
   const [category, setCategory] = useState("");
   const [templateId, setTemplateId] = useState("");
-  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<SmsTemplate | null>(
+    null,
+  );
   const [templateVars, setTemplateVars] = useState<Record<string, string>>({});
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setLoading] = useState(false);
@@ -63,52 +56,104 @@ function SendMessage() {
     const inValid: string[] = [];
 
     newList.forEach((r) => {
-      // Clean contact by removing digit.Prepare list of valid and invalid contact.
-      const cleaned = r.contact.replace(/\D/g, "");
+      const cleaned = String(r.contact ?? "").replace(/\D/g, "");
       if (/^[6-9]\d{9}$/.test(cleaned)) {
         valid.push({ ...r, contact: cleaned });
       } else {
-        inValid.push(r.contact);
-      }
-      // Add valid recipient with Map to ensure no duplicate contact's is allowed.
-      setRecipients((prev) => {
-        const map = new Map(prev.map((r) => [r.contact, r]));
-        valid.forEach((r) => map.set(r.contact, r));
-        return Array.from(map.values());
-      });
-      // Show Error Message.
-      if (inValid.length > 0) {
-        message.warning({
-          content: `${inValid.length} invalid contact skipped.`,
-          duration: 3,
-        });
+        inValid.push(String(r.contact ?? ""));
       }
     });
+
+    setRecipients((prev) => {
+      const map = new Map(prev.map((r) => [r.contact, r]));
+      valid.forEach((r) => map.set(r.contact, r));
+      return Array.from(map.values());
+    });
+
+    if (inValid.length > 0) {
+      message.warning({
+        content: `${inValid.length} invalid contact skipped.`,
+        duration: 3,
+      });
+    }
+
+    return new Set(valid.map((r) => r.contact)).size;
+  };
+
+  const readImportedContacts = (rows: Record<string, unknown>[]) => {
+    if (rows.length === 0) {
+      throw new Error("The file has no contact rows.");
+    }
+
+    const headerMap = new Map<string, string>();
+    Object.keys(rows[0]).forEach((key) => {
+      headerMap.set(key.trim().toLowerCase(), key);
+    });
+
+    const phoneHeader = ["mobile", "phone", "contact"].find((name) =>
+      headerMap.has(name),
+    );
+    if (!phoneHeader) {
+      throw new Error(
+        "No phone column found. Use Mobile, Phone, or Contact.",
+      );
+    }
+
+    const nameKey = headerMap.get("name");
+    const phoneKey = headerMap.get(phoneHeader) as string;
+
+    return rows.map((row) => ({
+      name: nameKey && row[nameKey] != null ? String(row[nameKey]) : undefined,
+      contact: String(row[phoneKey] ?? ""),
+    }));
   };
 
   const handleFile = (file: File) => {
     const reader = new FileReader();
     setLoading(true);
     reader.onload = (e) => {
-      const data = new Uint8Array(e.target?.result as ArrayBuffer);
-      const workbook = XLSX.read(data, { type: "array" });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const json: any[] = XLSX.utils.sheet_to_json(sheet);
-      const contacts = json.map((row) => ({
-        name: row.Name,
-        contact: String(row.mobile ?? row.Mobile ?? row.Phone ?? row.Contact),
-      }));
-      setRecipients([]);
-      addRecipients(contacts);
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
+        const contacts = readImportedContacts(json);
+        setRecipients([]);
+        const imported = addRecipients(contacts);
+        if (imported === 0) {
+          message.warning("No valid contacts imported.");
+        } else {
+          message.success(`${imported} contacts imported`);
+        }
+        setIsModalOpen(false);
+      } catch (err) {
+        message.error(
+          err instanceof Error ? err.message : "Could not import the file.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    reader.onerror = () => {
       setLoading(false);
-      message.success(`${contacts.length} contacts imported`);
+      message.error("Could not read the file.");
     };
     reader.readAsArrayBuffer(file);
-    // setLoading(false);
 
     return false;
   };
+
+  const categories = [...new Set(templates.map((t) => t.category))];
+
+  useEffect(() => {
+    TemplateApiService.getTemplates()
+      .then(setTemplates)
+      .catch((err) => {
+        message.error(
+          err instanceof Error ? err.message : "Unable to load templates.",
+        );
+      });
+  }, []);
 
   // register/cleanup the progress listener once
   useEffect(() => {
@@ -421,7 +466,7 @@ function SendMessage() {
                    setMessageText("");
                 }
               }}
-              options={CATEGORIES.map((c) => ({ label: c, value: c }))}
+              options={categories.map((c) => ({ label: c, value: c }))}
               allowClear
             />
             {selectedTemplate && (
@@ -576,8 +621,11 @@ function SendMessage() {
           <div className="bg-slate-100 rounded-lg p-3 mb-4 text-left text-xs text-slate-600">
             <p className="font-semibold mb-1">Required Columns:</p>
             <p>
-              <span className="font-medium">Name</span>,{" "}
-              <span className="font-medium">Contact</span>
+              A phone column named <span className="font-medium">Mobile</span>,{" "}
+              <span className="font-medium">Phone</span>, or{" "}
+              <span className="font-medium">Contact</span>. Extra spaces and
+              capital letters are ignored. <span className="font-medium">Name</span>{" "}
+              is optional.
             </p>
 
             <p className="mt-2 text-slate-400">Example:</p>
@@ -588,16 +636,17 @@ function SendMessage() {
           </div>
 
           <Upload.Dragger
+            accept=".xlsx,.xls,.csv"
             beforeUpload={handleFile}
             showUploadList={false}
             className="rounded-3xl border-2 border-dashed border-slate-200 bg-slate-50"
           >
             <div className="py-6">
               <p className="font-semibold text-slate-700">
-                Click or drag Excel file here
+                Click or drag Excel or CSV file here
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                Only .xlsx / .xls • Max 50,000 contacts
+                .xlsx / .xls / .csv • Max 50,000 contacts
               </p>
             </div>
           </Upload.Dragger>

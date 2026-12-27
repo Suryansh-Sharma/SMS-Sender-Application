@@ -93,6 +93,17 @@ db.prepare(
   CREATE UNIQUE INDEX IF NOT EXISTS idx_delivery_recipient ON delivery_detail(campaign_id, recipient)`,
 ).run();
 
+db.prepare(
+  `
+  CREATE TABLE IF NOT EXISTS sms_templates (
+    id TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    variables TEXT
+  )`,
+).run();
+
 // Migrations (safe to re-run).
 addColumn("message_history", "delivered_count INTEGER DEFAULT 0");
 addColumn("message_history", "dlr_final INTEGER DEFAULT 0");

@@ -10,7 +10,7 @@ npm run dev
 npm run build:win
 ```
 
-`src/data/Sms_Template.json` must be present before the app will start. The packaged installer includes this file.
+`src/data/Sms_Template.json` is the first-run template seed. The packaged installer includes this file. After the first launch, templates live in SQLite.
 
 | Command | What it does |
 | --- | --- |
